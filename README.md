@@ -7,8 +7,6 @@ A lean, portable, real-time financial charting engine, built from scratch for th
 - **Predictable live data.** Bars are a *set function* of their inputs, so duplicates and out-of-order updates cannot change the result. Gaps are explicit. Reconnects resync and converge.
 - **Two things other charts do not do.** An integrity overlay that shows gaps, revisions and staleness, and a volatility-aware σ ruler with an expected-move cone.
 
-> **Production:** this build supersedes the first Tape B Bars deployment at `tape-b-bars-production.up.railway.app`, which keeps serving until the cutover in [docs/08](docs/08-deploy-and-demo.md).
-
 > **Status: foundation.** This PR fixes the contracts, the merge spec with its reference implementation and test vectors, the architecture and the plan. Rendering, the relay and the demo are the workstreams in [docs/06-workstreams.md](docs/06-workstreams.md).
 
 ## Read in this order
