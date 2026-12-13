@@ -114,6 +114,7 @@ export interface ViewportEvent {
 /** The chart needs data it does not have. The feed adapter (or integrator) fetches and calls mergeHistory with the same key. */
 export interface NeedDataEvent {
   readonly key: SeriesKey;
+  readonly series: SeriesDescriptor;
   readonly reason: "initial" | "scroll-back" | "gap" | "late-ticks" | "reconnect";
   /** Inclusive range of bucket opens to fetch, Unix seconds. */
   readonly from: number;
@@ -172,8 +173,11 @@ export interface ChartApi {
   setTransportState(state: FeedState): void;
   /** Source facts that are not connection state. */
   setSourceStatus(status: { readonly simulated?: boolean; readonly marketOpen?: boolean | null }): void;
-  /** Mark a repair in flight for a range, so its slots render as pending until mergeHistory lands. */
-  markPending(key: SeriesKey, from: number, to: number): void;
+  /**
+   * Mark a repair in flight for a range, so its slots render as pending until mergeHistory lands
+   * or the returned unsubscribe handle is called (e.g. on failed/aborted fetch).
+   */
+  markPending(key: SeriesKey, from: number, to: number): Unsubscribe;
   /** Fingerprint a range of the current series, for convergence checks. Null for a stale key. */
   digest(key: SeriesKey, from: number, to: number): ChartDigest | null;
   setOptions(options: ChartOptions): void;

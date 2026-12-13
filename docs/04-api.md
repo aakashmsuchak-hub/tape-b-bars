@@ -19,10 +19,14 @@ const chart = createChart(container, { theme: "dark", timeZone: "America/New_Yor
 let key = chart.setSeries({ symbol: "BTC/USD", timeframe: "1m", session: "24x7",
                             priceFormat: { precision: 2, minMove: 0.01 }, hasVolume: false });
 
-chart.on("needData", async ({ key, from, to, reason }) => {      // initial, scroll-back, gap, late-ticks, reconnect
-  chart.markPending(key, from, to);
-  const page = await fetchHistory(key, from, to);                 // { bars, asOf, coverage, absentMeans }
-  chart.mergeHistory(key, page);                                  // stale keys are rejected by the chart
+chart.on("needData", async ({ key, series, from, to, reason }) => { // initial, scroll-back, gap, late-ticks, reconnect
+  const clearPending = chart.markPending(key, from, to);
+  try {
+    const page = await fetchHistory(series.symbol, series.timeframe, from, to); // { bars, asOf, coverage, absentMeans }
+    chart.mergeHistory(key, page);                                             // stale keys are rejected by the chart
+  } finally {
+    clearPending();                                                            // clears pending state on failed/aborted fetch
+  }
 });
 
 socket.onTick = (t) => chart.pushTicks(key, [t]);                 // duplicates and out-of-order are safe
