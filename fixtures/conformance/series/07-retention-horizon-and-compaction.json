@@ -1,0 +1,122 @@
+{
+  "name": "07-retention-horizon-and-compaction",
+  "description": "With retainBuckets=2, buckets older than the two newest are compacted. A late tick for a compacted bucket is dropped and counted; a later final bar still detects the revision.",
+  "timeframe": "1m",
+  "retainBuckets": 2,
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": 1797148801000,
+          "p": 1,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148861000,
+          "p": 2,
+          "seq": 2
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148921000,
+          "p": 3,
+          "seq": 3
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148981000,
+          "p": 4,
+          "seq": 4
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148805000,
+          "p": 9,
+          "seq": 5
+        }
+      ]
+    },
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            1,
+            2,
+            1,
+            2,
+            null
+          ],
+          "authority": "final"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        1,
+        2,
+        1,
+        2,
+        null,
+        [
+          "FINAL",
+          "TICKS",
+          "REVISED"
+        ]
+      ],
+      [
+        1797148860,
+        2,
+        2,
+        2,
+        2,
+        null,
+        [
+          "TICKS"
+        ]
+      ],
+      [
+        1797148920,
+        3,
+        3,
+        3,
+        3,
+        null,
+        [
+          "TICKS"
+        ]
+      ],
+      [
+        1797148980,
+        4,
+        4,
+        4,
+        4,
+        null,
+        [
+          "TICKS"
+        ]
+      ]
+    ],
+    "stats": {
+      "ticksApplied": 4,
+      "ticksLateDropped": 1
+    }
+  }
+}

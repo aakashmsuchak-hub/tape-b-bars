@@ -1,0 +1,95 @@
+{
+  "name": "05-final-bar-wins-and-flags-revision",
+  "description": "Backfill delivers a final bar that disagrees with the tick-built bar: final wins and the bar is flagged REVISED. A final that agrees is not flagged. Ticks after a final cannot change it.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": 1797148801000,
+          "p": 100,
+          "seq": 1
+        },
+        {
+          "ts": 1797148820000,
+          "p": 105,
+          "seq": 2
+        },
+        {
+          "ts": 1797148861000,
+          "p": 102,
+          "seq": 4
+        }
+      ]
+    },
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            100,
+            106,
+            99,
+            104,
+            50
+          ],
+          "authority": "final"
+        },
+        {
+          "bar": [
+            1797148860,
+            102,
+            102,
+            102,
+            102,
+            null
+          ],
+          "authority": "final"
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148830000,
+          "p": 200,
+          "seq": 3
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        106,
+        99,
+        104,
+        50,
+        [
+          "FINAL",
+          "TICKS",
+          "REVISED"
+        ]
+      ],
+      [
+        1797148860,
+        102,
+        102,
+        102,
+        102,
+        null,
+        [
+          "FINAL",
+          "TICKS"
+        ]
+      ]
+    ],
+    "stats": {
+      "ticksApplied": 3,
+      "ticksIgnoredFinal": 1,
+      "barsApplied": 2
+    }
+  }
+}

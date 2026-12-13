@@ -1,0 +1,26 @@
+{
+  "name": "tape-chart",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Lean, portable, real-time financial charting engine. Pure-TS core, Canvas2D host, Twelve Data relay.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/canvas/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:purity": "node scripts/check-core-purity.mjs",
+    "check": "npm run typecheck && npm run check:purity && npm test"
+  },
+  "devDependencies": {
+    "fast-check": "^4.4.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

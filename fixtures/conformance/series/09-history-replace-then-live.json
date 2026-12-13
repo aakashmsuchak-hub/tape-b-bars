@@ -1,0 +1,86 @@
+{
+  "name": "09-history-replace-then-live",
+  "description": "setHistory loads final bars (unsorted, with a duplicate timestamp); live ticks then open the next bar.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "setHistory": [
+        [
+          1797148860,
+          11,
+          12,
+          10,
+          11,
+          5
+        ],
+        [
+          1797148800,
+          10,
+          11,
+          9,
+          10,
+          4
+        ],
+        [
+          1797148860,
+          11,
+          12,
+          10,
+          11,
+          5
+        ]
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148925000,
+          "p": 11.5,
+          "seq": 1,
+          "size": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        10,
+        11,
+        9,
+        10,
+        4,
+        [
+          "FINAL"
+        ]
+      ],
+      [
+        1797148860,
+        11,
+        12,
+        10,
+        11,
+        5,
+        [
+          "FINAL"
+        ]
+      ],
+      [
+        1797148920,
+        11.5,
+        11.5,
+        11.5,
+        11.5,
+        1,
+        [
+          "TICKS"
+        ]
+      ]
+    ],
+    "stats": {
+      "barsApplied": 3,
+      "ticksApplied": 1
+    }
+  }
+}

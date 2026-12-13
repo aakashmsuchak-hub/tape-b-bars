@@ -1,0 +1,61 @@
+{
+  "name": "06-snapshot-plus-ticks",
+  "description": "A REST snapshot of the forming bar (asOf +30s) merges with live ticks. Ticks before asOf can extend high/low but do not add volume or move the close; ticks after asOf do both.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            100,
+            103,
+            99,
+            101,
+            10
+          ],
+          "authority": "snapshot",
+          "asOf": 1797148830000
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148820000,
+          "p": 104,
+          "seq": 1,
+          "size": 5
+        },
+        {
+          "ts": 1797148840000,
+          "p": 98,
+          "seq": 2,
+          "size": 2
+        },
+        {
+          "ts": 1797148835000,
+          "p": 102,
+          "seq": 3,
+          "size": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        104,
+        98,
+        98,
+        13,
+        [
+          "SNAPSHOT",
+          "TICKS"
+        ]
+      ]
+    ]
+  }
+}

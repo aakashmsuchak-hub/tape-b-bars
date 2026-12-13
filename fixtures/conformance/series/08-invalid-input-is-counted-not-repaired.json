@@ -1,0 +1,48 @@
+{
+  "name": "08-invalid-input-is-counted-not-repaired",
+  "description": "Malformed input is dropped and counted, never silently repaired: a non-positive timestamp, a bar whose high is below its close, and a bar not aligned to the timeframe.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": -5,
+          "p": 100
+        }
+      ]
+    },
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            100,
+            90,
+            95,
+            92,
+            null
+          ],
+          "authority": "final"
+        },
+        {
+          "bar": [
+            1797148830,
+            100,
+            101,
+            99,
+            100,
+            null
+          ],
+          "authority": "final"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [],
+    "stats": {
+      "ticksInvalid": 1,
+      "barsInvalid": 2
+    }
+  }
+}

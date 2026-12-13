@@ -1,0 +1,61 @@
+{
+  "name": "02-out-of-order-within-bar",
+  "description": "Ticks arrive shuffled. Open is the earliest event, close the latest, regardless of arrival.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": 1797148830000,
+          "p": 105,
+          "seq": 3
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148801000,
+          "p": 100,
+          "seq": 1
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148850000,
+          "p": 99,
+          "seq": 4
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148810000,
+          "p": 110,
+          "seq": 2
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        110,
+        99,
+        99,
+        null,
+        [
+          "TICKS"
+        ]
+      ]
+    ],
+    "stats": {
+      "ticksApplied": 4
+    }
+  }
+}

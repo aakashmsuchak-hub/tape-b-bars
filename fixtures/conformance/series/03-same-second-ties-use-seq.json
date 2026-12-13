@@ -1,0 +1,40 @@
+{
+  "name": "03-same-second-ties-use-seq",
+  "description": "Twelve Data stamps whole seconds. Two events in one second are ordered by relay seq, not arrival.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": 1797148805000,
+          "p": 101,
+          "seq": 8
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148805000,
+          "p": 100,
+          "seq": 7
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        101,
+        100,
+        101,
+        null,
+        [
+          "TICKS"
+        ]
+      ]
+    ]
+  }
+}
