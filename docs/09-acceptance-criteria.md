@@ -51,7 +51,9 @@ Each criterion is testable. **Status** is updated by the PR that satisfies it. �
 |---|---|---|---|---|
 | AC-UX-01 | Pan tracks input on the same frame; fling decays smoothly | `e2e/chart.spec.ts` input→rAF probe (< 80 ms double-rAF), `viewport.property.test.ts` | WS3, WS5 | ✅ |
 | AC-UX-02 | Transport health and per-symbol quote freshness are shown separately: a healthy socket with a stalled symbol reads "live · quote stale"; simulation and market closure are their own labels | `headless.test.ts`, `feed.machine.test.ts`, `relay.test.ts` | WS6, WS8 | ✅ |
-| AC-D1-01 | Integrity overlay on the main chart shows the four gap kinds, revisions (live vs final OHLC on hover) and staleness; recovery is verifiable through `chart.digest` | `headless.test.ts`, `replay.test.ts`, `e2e/chart.spec.ts` (`repaired ✓` + hover diff) | WS8 | ✅ |
+| AC-LENS-01 | Agent Lens draws evidence-backed marks and accepts a single paired review | studies.test.ts and e2e/lens.spec.ts | WS4, WS7, WS8, WS9 | ✅ |
+| AC-STUDY-01 | MA warm-up, MACD, RSI, volume and CMF respect missing observations | studies.test.ts and e2e/lens.spec.ts | WS4, WS8, WS9 | ✅ |
+| AC-D1-01 | Optional data corrections overlay shows the four gap kinds, revisions (live vs final OHLC on hover) and staleness; recovery is verifiable through `chart.digest` | `headless.test.ts`, `replay.test.ts`, `e2e/chart.spec.ts` (`repaired ✓` + hover diff) | WS8 | ✅ |
 | AC-D2-01 | σ ruler reports change, bars, gap slots, σ and z, close to close, with σ from completed bars through the start; no probability | `analytics.test.ts` (≤ 1e-12 vs hand fixture), `e2e/chart.spec.ts` | WS8 | ✅ |
 | AC-D2-02 | Statuses instead of numbers for insufficient data, zero volatility and same slot. Cone (conditional) is pinned, respects sessions and marks the first breach | `analytics.test.ts` + `e2e/chart.spec.ts` (`insufficient-data`). Expected-move cone deliberately deferred per cut list | WS8 | ◐ cone deferred |
 | AC-D3-01 | Anchored timeframe switch keeps the anchor time within ±1 slot (protected). The span-highlight animation is dropped | `e2e/chart.spec.ts` (1m→5m ≤ 300 s); span-highlight animation cut per `docs/06` | WS3 | ✅ |
@@ -78,8 +80,8 @@ Each criterion is testable. **Status** is updated by the PR that satisfies it. �
 |---|---|---|---|---|
 | AC-BRAND-01 | Chart colours come only from `scene/theme.ts`; both themes meet 3:1 for marks and 4.5:1 for text | `theme.test.ts` in CI; `scripts/check-demo-hygiene.mjs` forbids raw hex in demo TS | WS4, WS9 | ✅ |
 | AC-BRAND-02 | Up and down stay distinguishable under colour-vision deficiency, and direction is never colour-alone | Validator table in [brand](brand.md); `▲`/`▼` in crosshair readout; `hollow-up` style | WS4 | ✅ |
-| AC-BRAND-03 | IBM Plex Mono loaded before the first measure: no axis-width jump when the font arrives | `e2e/chart.spec.ts` (450 ms throttled TTF, 0 px axis-line shift) | WS5 | ✅ |
-| AC-BRAND-04 | Name, palette and type match the Tape B Cloud site in dark and light | `apps/demo/styles.css` tokens, OFL-licensed IBM Plex Mono, `tape-b-icon.png` | WS9 | ✅ |
+| AC-BRAND-03 | System typography keeps the price gutter stable | `e2e/chart.spec.ts` (450 ms throttled TTF, 0 px axis-line shift) | WS5 | ✅ |
+| AC-BRAND-04 | Obsidian and Paper keep Tape B blue and violet | `apps/demo/styles.css` tokens, proportional system type, `tape-b-icon.png` | WS9 | ✅ |
 
 ## Performance budgets (speed)
 

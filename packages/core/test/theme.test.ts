@@ -36,6 +36,7 @@ describe.each([DARK_THEME, LIGHT_THEME])("$id theme", (t: ChartTheme) => {
   });
 
   it("uses the brand numeric face for axes", () => {
-    expect(t.fonts.numeric.family.startsWith('"IBM Plex Mono"')).toBe(true);
+    expect(t.fonts.numeric.family).toBe(t.fonts.ui.family);
+    expect(t.fonts.numeric.family).not.toMatch(/mono/i);
   });
 });

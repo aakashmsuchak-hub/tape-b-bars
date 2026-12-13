@@ -31,6 +31,13 @@ export class ReplayRing {
     this.#maxItems = Math.max(0, Math.floor(maxItems));
   }
 
+  recent(sym:string,nowMs:number):TickMsg[]{
+    const ring=this.#bySymbol.get(sym);
+    if(!ring)return [];
+    return ring.entries.slice(ring.head).filter(e=>e.tsMs>=nowMs-this.#maxAgeMs)
+      .map(e=>JSON.parse(e.frameJson) as TickMsg);
+  }
+
   currentSeq(sym: string): number {
     return this.#bySymbol.get(sym)?.currentSeq ?? 0;
   }

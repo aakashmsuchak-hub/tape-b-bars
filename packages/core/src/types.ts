@@ -139,6 +139,7 @@ export type FeedState =
   | "closed";
 
 export interface PriceFormat {
+  readonly usd?: boolean;
   /** Decimal places for axis and crosshair labels. */
   readonly precision: number;
   /** Smallest price increment, for magnet snapping and label rounding. */

@@ -27,7 +27,41 @@ export type ThemeName = "dark" | "light";
  */
 export type SeriesKey = string & { readonly __seriesKey: unique symbol };
 
+export interface ChartLine {
+  readonly t1: number;
+  readonly p1: number;
+  readonly t2: number;
+  readonly p2: number;
+  readonly author?: "agent" | "user";
+  readonly label?: string;
+}
+
+export interface LevelMark extends ChartLine {
+  readonly kind: "support" | "resistance" | "trend" | "high" | "low" | "midpoint";
+  readonly evidence: readonly number[];
+  readonly explanation: string;
+}
+
 export interface ChartOptions {
+  /** Receives derived annotations only. Never mutate the chart from this callback. */
+  readonly onAnalysis?: (marks: readonly LevelMark[]) => void;
+  /** Optional filter for the automatic price levels. */
+  readonly levelKinds?: readonly LevelMark["kind"][];
+  readonly ma50?: boolean;
+  readonly ma200?: boolean;
+  readonly levels?: boolean;
+  readonly panel?: "none" | "volume" | "macd" | "rsi" | "flow";
+  readonly lines?: readonly ChartLine[];
+  readonly tool?: "move" | "measure" | "trend";
+  readonly onTrend?: (line: ChartLine) => void;
+  readonly onReadout?: (value: {
+    readonly price: number;
+    readonly previous: number;
+    readonly time: number;
+    readonly bars: number;
+    readonly hasVolume: boolean;
+    readonly quoteMs: number | null;
+  } | null) => void;
   readonly theme?: ThemeName;
   /**
    * "solid" (default): filled bodies, blue up and violet down.

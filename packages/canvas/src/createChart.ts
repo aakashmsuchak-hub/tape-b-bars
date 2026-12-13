@@ -70,7 +70,7 @@ export function createChart(container: HTMLElement, options: ChartOptions = {}):
   wrapper.style.overflow = "hidden";
   wrapper.style.userSelect = "none";
   wrapper.style.outline = "none";
-  wrapper.style.touchAction = (currentOptions.touchScroll ?? "vertical") === "vertical" ? "pan-y" : "none";
+  wrapper.style.touchAction = (!currentOptions.tool||currentOptions.tool==="move") && (currentOptions.touchScroll ?? "vertical") === "vertical" ? "pan-y" : "none";
 
   const baseCanvas = createStackedCanvas("1");
   const overlayCanvas = createStackedCanvas("2");
@@ -157,6 +157,49 @@ export function createChart(container: HTMLElement, options: ChartOptions = {}):
     resizeObserver.observe(container);
   }
 
+  // Drawing tools capture one pointer. Ordinary chart gestures use the existing adapters.
+  let point:{t:number;p:number}|null=null;
+  let origin:typeof point | {t:number;p:number}=null;
+  let pointer:number|null=null;
+  headless.on("crosshair",e=>{point=e.time!==null && e.price!==null?{t:e.time,p:e.price}:null;});
+  const capture={signal:controller.signal,capture:true,passive:false};
+  const drawing=()=>currentOptions.tool==="trend"||currentOptions.tool==="measure";
+  for(const type of ["touchstart","touchmove","touchend","touchcancel"]){
+    wrapper.addEventListener(type,e=>{if(drawing()){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}},capture);
+  }
+  const handleDrawing=(e:PointerEvent)=>{
+    if(!drawing())return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const rect=wrapper.getBoundingClientRect();
+    const x=e.clientX-rect.left,y=e.clientY-rect.top;
+    const start=e.type==="pointerdown",end=e.type==="pointerup";
+    if(start && pointer===null && e.button===0){pointer=e.pointerId;wrapper.setPointerCapture(e.pointerId);}
+    if(pointer!==e.pointerId)return;
+    if(e.type==="pointercancel"||e.type==="lostpointercapture"){
+      origin=null;pointer=null;headless.clearRuler();headless.setOptions({lines:currentOptions.lines??[]});return;
+    }
+    if(end)pointer=null;
+    if(currentOptions.tool==="measure"){
+      if(start)headless.startRuler(x,y);
+      else headless.updateRuler(x,y);
+      if(end)headless.finishRuler();
+      return;
+    }
+    headless.dispatch({kind:"hover",x,y});
+    if(start)origin=point;
+    if(!point||!origin)return;
+    const line={t1:origin.t,p1:origin.p,t2:point.t,p2:point.p,author:"user" as const};
+    const prior=currentOptions.lines??[];
+    headless.setOptions({lines:end?prior:[...prior,line]});
+    if(end){
+      origin=null;
+      if(line.t1!==line.t2)currentOptions.onTrend?.(line);
+    }
+  };
+  for(const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"] as const)
+    wrapper.addEventListener(type,handleDrawing,capture);
+
   attachInputAdapters({
     target: wrapper,
     chart: headless,
@@ -199,8 +242,9 @@ export function createChart(container: HTMLElement, options: ChartOptions = {}):
     },
     setOptions(next: ChartOptions): void {
       if (destroyed) return;
+      if(next.tool && next.tool!==currentOptions.tool){pointer=null;origin=null;}
       currentOptions = { ...currentOptions, ...next };
-      wrapper.style.touchAction = (currentOptions.touchScroll ?? "vertical") === "vertical" ? "pan-y" : "none";
+      wrapper.style.touchAction = (!currentOptions.tool||currentOptions.tool==="move") && (currentOptions.touchScroll ?? "vertical") === "vertical" ? "pan-y" : "none";
       headless.setOptions(next);
     },
     resize(width?: number, height?: number): void {

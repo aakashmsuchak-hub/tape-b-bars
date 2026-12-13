@@ -44,7 +44,7 @@ describe("Replay scenario convergence vs independent fixture oracle", () => {
       expect(verdicts[0]?.verdict).toBe("diverged");
 
       vi.advanceTimersByTime(1000);
-      expect(phases.some((p) => p.includes("backfilling"))).toBe(true);
+      expect(phases.some((p) => p.includes("Checking the missing minute"))).toBe(true);
 
       vi.advanceTimersByTime(8000);
       expect(verdicts[verdicts.length - 1]?.verdict).toBe("repaired");

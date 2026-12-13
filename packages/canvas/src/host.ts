@@ -2,7 +2,7 @@
  * Browser Host adapters for @tape-b-bars/core (WS5, ADR 0006).
  *
  * Implements Clock, counting Scheduler (tracked globally for leak verification),
- * cached TextMeasurer (with IBM Plex Mono preload + loadingdone re-measure), and
+ * cached TextMeasurer, and
  * Intl-backed TimeZoneResolver.
  */
 import type { Cancel, Clock, FontSpec, Scheduler, TextMeasurer, TimeZoneResolver } from "@tape-b-bars/core";
@@ -129,94 +129,23 @@ export function createBrowserClock(): Clock {
 }
 
 const MAX_TEXT_CACHE = 2048;
-const PLEX_LOAD_DESCRIPTOR = '500 11px "IBM Plex Mono"';
-// IBM Plex Mono has exact UPEM=1000, advance=600 across glyphs, so 0.6em produces 0px jump while loading.
-const PLEX_CHAR_WIDTH_RATIO = 0.6;
-
-export function createBrowserTextMeasurer(signal: AbortSignal, onFontsReady: () => void): TextMeasurer {
-  const cache = new Map<string, number>();
-  let ctx: CanvasRenderingContext2D | null = null;
-  let plexChecked = false;
-  let plexReady = false;
-
-  if (typeof document !== "undefined") {
-    const scratch = document.createElement("canvas");
-    ctx = scratch.getContext("2d");
-
-    const fontSet = document.fonts;
-    if (fontSet) {
-      try {
-        plexReady = fontSet.check(PLEX_LOAD_DESCRIPTOR);
-      } catch {
-        plexReady = false;
-      }
-
-      if (!plexReady && typeof fontSet.load === "function") {
-        void fontSet
-          .load(PLEX_LOAD_DESCRIPTOR)
-          .then(() => {
-            if (signal.aborted) return;
-            plexReady = true;
-            cache.clear();
-            onFontsReady();
-          })
-          .catch(() => {
-            // Keep monospace fallback metrics cleanly.
-          });
-      }
-
-      if (typeof fontSet.addEventListener === "function") {
-        fontSet.addEventListener(
-          "loadingdone",
-          () => {
-            if (signal.aborted) return;
-            try {
-              plexReady = fontSet.check(PLEX_LOAD_DESCRIPTOR);
-            } catch {
-              plexReady = true;
-            }
-            cache.clear();
-            onFontsReady();
-          },
-          { signal },
-        );
-      }
+export function createBrowserTextMeasurer(signal: AbortSignal, _ready: () => void): TextMeasurer {
+  const cache=new Map<string,number>();
+  const ctx=document.createElement("canvas").getContext("2d");
+  signal.addEventListener("abort",()=>cache.clear(),{once:true});
+  return {measure(text:string,font:FontSpec){
+    if(!ctx)return text.length*font.size*0.56;
+    const face=font.weight+" "+font.size+"px "+font.family;
+    const key=face+"|"+text;
+    let width=cache.get(key);
+    if(width===undefined){
+      ctx.font=face;
+      width=ctx.measureText(text).width;
+      if(cache.size>=MAX_TEXT_CACHE)cache.clear();
+      cache.set(key,width);
     }
-  }
-
-  return {
-    measure(text: string, font: FontSpec): number {
-      const key = `${font.weight}:${font.size}:${font.family}|${text}`;
-      const hit = cache.get(key);
-      if (hit !== undefined) return hit;
-
-      let width: number;
-      if (!plexChecked && typeof document !== "undefined" && document.fonts) {
-        plexChecked = true;
-        try {
-          plexReady = document.fonts.check(PLEX_LOAD_DESCRIPTOR);
-        } catch {
-          plexReady = false;
-        }
-      }
-
-      const isPlexMono = font.family.startsWith('"IBM Plex Mono"');
-      if (isPlexMono && !plexReady) {
-        width = text.length * font.size * PLEX_CHAR_WIDTH_RATIO;
-      } else if (ctx !== null) {
-        ctx.font = `${font.weight} ${font.size}px ${font.family}`;
-        width = ctx.measureText(text).width;
-      } else {
-        width = text.length * font.size * PLEX_CHAR_WIDTH_RATIO;
-      }
-
-      if (cache.size >= MAX_TEXT_CACHE) {
-        cache.clear();
-      }
-      cache.set(key, width);
-      return width;
-    },
-  };
+    return width;
+  }};
 }
 
 export function createBrowserTimeZoneResolver(): TimeZoneResolver {

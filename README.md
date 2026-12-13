@@ -1,11 +1,16 @@
 # Tape B Bars
 
-A lean, portable, real-time financial charting engine, built from scratch for the Twelve Data hackathon, in the Tape B Cloud identity: blue rises, violet falls, numbers set in IBM Plex Mono.
+Tape B Bars marks price levels on a live chart and shows the candles behind each decision. The default Tape B Obsidian chart uses blue for rises and violet for falls.
+
+1. Open **Agent Lens**. The local rule-based agent groups confirmed swing points, marks repeated tests and connects rising lows or falling highs. Select a technical level to add the high, low or midpoint of the last 20 completed candles.
+2. To use an external agent, choose **Pair an agent**. Connect a trusted Streamable HTTP MCP client to the same host at `/mcp` and give it the private instruction. It can read a derived snapshot and choose marks with a reason. Pairing lasts five minutes and permits one decision. Keep the code private. The relay holds sessions in memory on one replica.
+3. Choose **Measure** and drag across a move to compare its size with volatility estimated before the move. Choose **Studies** for moving averages and indicators. Volume and Chaikin money flow require reported volume.
+4. Switch to seconds to see only recent retained ticks. A second without an observation has no candle. The relay never subdivides minute bars.
+5. Open **Developer tools** to test recovery, verify cleanup or try the embeds.
 
 - **Pure core.** Data reconciliation, calendars, scales, viewport state and layout in dependency-free TypeScript, compiled without DOM types. It runs in Node and is designed to port line for line to Dart and Flutter.
 - **Thin hosts.** A Canvas2D host for the web (`createChart`), and a headless host for tests and workers.
 - **Predictable live data.** Bars are a *set function* of their inputs, so duplicates and out-of-order updates cannot change the result. Gaps are explicit. Reconnects resync and converge.
-- **Two things other charts do not do.** An integrity overlay that shows gaps, revisions and staleness, and a volatility-aware σ ruler with an expected-move cone.
 
 > **Status: implemented.** Pure-TS core (`createHeadlessChart`, calendars, scales, viewport reducer, integrity gaps, σ ruler, feed driver), Canvas2D browser host (`createChart`, `connectFeed`), Node 22 Twelve Data/simulator relay, Tape B Cloud demo app, embeds, benchmarks, and Playwright/CDP e2e tests are implemented and verified.
 

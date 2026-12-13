@@ -116,6 +116,10 @@ export function formatPrice(
     return pct > 0 ? `+${absFixed}%` : `-${absFixed}%`;
   }
 
+  if(format.usd){
+    const [whole,cents]=Math.abs(price).toFixed(2).split(".");
+    return (price<=-0.005?"−$":"$")+whole!.replace(/\B(?=(\d{3})+(?!\d))/g,",")+"."+cents;
+  }
   const prec = Number.isFinite(format.precision)
     ? Math.max(0, Math.min(20, Math.trunc(format.precision)))
     : 2;

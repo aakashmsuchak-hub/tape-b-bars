@@ -154,9 +154,24 @@ export function createBrowserHistoryRequester(
     registerAbort(() => controller.abort());
 
     const url = buildHistoryUrl(historyUrl, params);
-    const response = fetchImpl
-      ? await fetchImpl(url, { signal: controller.signal })
-      : await invokeGlobalFetch(url, { signal: controller.signal });
+    const request = () => (fetchImpl ?? invokeGlobalFetch)(url, { signal: controller.signal });
+    let response = await request();
+    // Retry a transient gateway failure once. Never retry a credit limit or a
+    // client error. Changes of series and destroy cancel the wait and request.
+    if ([502, 503, 504].includes(response.status) && !controller.signal.aborted) {
+      void response.body?.cancel().catch(() => {});
+      await new Promise<void>((resolve) => {
+        const done = () => {
+          clearTimeout(timer);
+          controller.signal.removeEventListener("abort", done);
+          resolve();
+        };
+        const timer = setTimeout(done, 350);
+        controller.signal.addEventListener("abort", done, { once: true });
+      });
+      controller.signal.throwIfAborted();
+      response = await request();
+    }
 
     if (!response.ok) {
       const statusText = response.statusText ? ` ${response.statusText}` : "";

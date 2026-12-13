@@ -63,3 +63,7 @@ Newest first. Reversals stay in the log: they are part of the argument.
 | 2026-12-13 | New engine, not a fork of the first Tape B Bars build | ADR 0010 |
 | 2026-12-13 | Slot-based time axis | ADR 0002 |
 | 2026-12-13 | Merge as a set function, with a reference oracle | ADR 0003 |
+
+### Founder pass
+
+The full-area history hatch overwhelmed startup and made an ordinary fetch look like a data fault. Keep recovery in the engine, move diagnostic tools below the chart and restrict optional gap marks to a thin band. Use the recovered space for Agent Lens, with explicit evidence and a bounded, private pairing. The market feed sets quote cadence. Seconds use observed ticks only.

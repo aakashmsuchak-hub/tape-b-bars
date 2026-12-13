@@ -22,7 +22,7 @@ import {
 export const REPLAY_SERIES: SeriesDescriptor = {
   symbol: "BTC/USD",
   timeframe: "1m",
-  priceFormat: { precision: 2, minMove: 0.01 },
+  priceFormat: { precision: 2, minMove: 0.01,usd:true },
   session: "24x7",
   hasVolume: false,
 };
@@ -273,7 +273,7 @@ export function runReplayScenario(
       schedule(markAtMs, () => {
         clearPending = chart.markPending(key, fx.tMinus1, fx.tMinus1);
         const remainSec = Math.max(1, Math.round(backfillDelayMs / 1000));
-        cb.onPhase(`Gap pending ("backfilling") · delayed backfill lands in ~${remainSec}s...`);
+        cb.onPhase(`Checking the missing minute. The update arrives in ${remainSec}s...`);
       });
 
       // Phase 3: delayed backfill lands -> repairs T-1 AND revises T+0
@@ -300,7 +300,7 @@ export function runReplayScenario(
           dAfter.hash === fx.oracleTailDigest.hash;
 
         if (matches && dAfter) {
-          cb.onPhase("Repaired ✓ — missing minute backfilled & last bar marked REVISED (hover to compare live vs final OHLC)");
+          cb.onPhase("The missing minute is back. Inspect the marked candle to see what changed.");
           cb.onDigest(
             "repaired",
             `repaired ✓ (${dAfter.bars}/${dAfter.expectedSlots} bars, missing=0, revised=${dAfter.revised}, hash ${dAfter.hash})`,
