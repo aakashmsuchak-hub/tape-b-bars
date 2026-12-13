@@ -9,7 +9,7 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/canvas/tsconfig.json",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/canvas/tsconfig.json && tsc -p apps/relay/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "check:purity": "node scripts/check-core-purity.mjs",

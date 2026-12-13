@@ -1,0 +1,132 @@
+{
+  "name": "anchored-zoom-and-switch",
+  "description": "Conformance vectors for viewport initial state, pan, anchored zoom, resize, followLive, anchored timeframe switch, fling decay, and autoscale hysteresis.",
+  "context": {
+    "width": 800,
+    "height": 400,
+    "firstDataSlot": 0,
+    "lastDataSlot": 100,
+    "minPrice": 95,
+    "maxPrice": 105,
+    "currentPriceRange": { "min": 94, "max": 106 }
+  },
+  "initial": {
+    "lastDataSlot": 100,
+    "expect": {
+      "rightSlot": 105,
+      "barSpacing": 10,
+      "followLive": true,
+      "rightOffsetSlots": 5,
+      "priceMode": "linear",
+      "priceRange": null
+    }
+  },
+  "steps": [
+    {
+      "name": "zoomAt keeps anchor slot under x=400 fixed",
+      "intent": { "kind": "zoomAt", "x": 400, "factor": 2 },
+      "expect": {
+        "barSpacing": 20,
+        "rightSlot": 85,
+        "followLive": true
+      }
+    },
+    {
+      "name": "zoomAt inverse restores exact state",
+      "intent": { "kind": "zoomAt", "x": 400, "factor": 0.5 },
+      "expect": {
+        "barSpacing": 10,
+        "rightSlot": 105,
+        "followLive": true
+      }
+    },
+    {
+      "name": "panBy left drops followLive when pulled back past live edge",
+      "intent": { "kind": "panBy", "dx": 100, "dy": 0 },
+      "expect": {
+        "barSpacing": 10,
+        "rightSlot": 95,
+        "followLive": false
+      }
+    },
+    {
+      "name": "resize preserves rightSlot and barSpacing",
+      "intent": { "kind": "resize", "width": 1200, "height": 600 },
+      "expect": {
+        "barSpacing": 10,
+        "rightSlot": 95,
+        "followLive": false
+      }
+    },
+    {
+      "name": "goLive restores followLive and live edge offset",
+      "intent": { "kind": "goLive" },
+      "expect": {
+        "barSpacing": 10,
+        "rightSlot": 105,
+        "followLive": true
+      }
+    },
+    {
+      "name": "scalePrice locks and zooms priceRange around midpoint",
+      "intent": { "kind": "scalePrice", "factor": 2 },
+      "expect": {
+        "priceRange": { "min": 97, "max": 103 }
+      }
+    },
+    {
+      "name": "panBy vertical shifts fixed priceRange",
+      "intent": { "kind": "panBy", "dx": 0, "dy": 100 },
+      "expect": {
+        "rightSlot": 105,
+        "priceRange": { "min": 98.5, "max": 104.5 }
+      }
+    },
+    {
+      "name": "resetPrice clears fixed priceRange",
+      "intent": { "kind": "resetPrice" },
+      "expect": {
+        "priceRange": null
+      }
+    }
+  ],
+  "anchoredSwitch": {
+    "fromSession": "24x7",
+    "fromTimeframe": "1m",
+    "toSession": "24x7",
+    "toTimeframe": "5m",
+    "barSpacing": 10,
+    "anchorTimeSec": 1797151020,
+    "anchorX": 400,
+    "width": 800,
+    "expectDestTimeSec": 1797150900,
+    "expectDestSlot": 5990503,
+    "expectRightSlot": 5990543
+  },
+  "autoscale": [
+    {
+      "prevRange": { "min": 90, "max": 110 },
+      "dataMin": 95,
+      "dataMax": 105,
+      "allowContract": false,
+      "paddingFrac": 0.08,
+      "expect": { "min": 90, "max": 110 }
+    },
+    {
+      "prevRange": { "min": 90, "max": 110 },
+      "dataMin": 95,
+      "dataMax": 112,
+      "allowContract": false,
+      "paddingFrac": 0.08,
+      "expect": { "min": 90, "max": 113.36 }
+    },
+    {
+      "prevRange": { "min": 90, "max": 110 },
+      "dataMin": 95,
+      "dataMax": 105,
+      "allowContract": true,
+      "paddingFrac": 0.08,
+      "expect": { "min": 94.2, "max": 105.8 }
+    }
+  ]
+}
