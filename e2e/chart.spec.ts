@@ -205,17 +205,18 @@ test.describe("Tape B Bars browser e2e", () => {
         const base = document.querySelector("#chart-container canvas") as HTMLCanvasElement;
         const ctx = base.getContext("2d")!;
         const w = base.width;
-        const y = Math.floor(base.height * 0.4);
-        const row = ctx.getImageData(0, y, w, 1).data;
-        // Look from right to left for the vertical axis border line (alpha/blue tint on #05060a)
-        for (let x = w - 10; x > Math.floor(w * 0.5); x--) {
-          const i = x * 4;
-          const r = row[i]!;
-          const g = row[i + 1]!;
-          const b = row[i + 2]!;
-          if (b - r > 38 && Math.abs(g - r) < 40) {
-            return x;
+        // Find the edge of the Obsidian gutter by sampling a vertical strip.
+        // A single row can hit an axis label or a candle rather than the divider.
+        const h = Math.floor(base.height * 0.6);
+        const left = Math.floor(w / 2);
+        const pixels = ctx.getImageData(left, 0, w - left, h);
+        for (let x = pixels.width - 1; x >= 0; x--) {
+          let gutter = 0;
+          for (let y = 0; y < h; y++) {
+            const i = (y * pixels.width + x) * 4;
+            if (pixels.data[i] === 38 && pixels.data[i + 1] === 50 && pixels.data[i + 2] === 65) gutter++;
           }
+          if (gutter < h / 2) return left + x;
         }
         return -1;
       });

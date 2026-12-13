@@ -3,6 +3,7 @@
  * colour-vision check was run with an OKLab CVD validator when the colours
  * were chosen; this test keeps the contrast floor from regressing in CI.
  */
+import { DOWN_LABEL_INK } from "../src/scene/theme.js";
 import { describe, expect, it } from "vitest";
 import { type ChartTheme, DARK_THEME, LIGHT_THEME } from "../src/index.js";
 
@@ -25,6 +26,16 @@ describe.each([DARK_THEME, LIGHT_THEME])("$id theme", (t: ChartTheme) => {
     for (const c of [t.up, t.down, t.upWick, t.downWick]) {
       expect(contrast(c, t.background), c).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("uses the candle colours for wicks, volume and study accents", () => {
+    expect([t.upWick, t.volumeUp, t.accent]).toEqual([t.up, t.up, t.up]);
+    expect([t.downWick, t.volumeDown, t.accentSecondary]).toEqual([t.down, t.down, t.down]);
+  });
+
+  it("uses readable text on both price tags", () => {
+    expect(contrast(t.background, t.up)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(DOWN_LABEL_INK, t.down)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("axis and readout text reaches 4.5:1 (body text)", () => {

@@ -81,7 +81,7 @@ Each criterion is testable. **Status** is updated by the PR that satisfies it. �
 | AC-BRAND-01 | Chart colours come only from `scene/theme.ts`; both themes meet 3:1 for marks and 4.5:1 for text | `theme.test.ts` in CI; `scripts/check-demo-hygiene.mjs` forbids raw hex in demo TS | WS4, WS9 | ✅ |
 | AC-BRAND-02 | Up and down stay distinguishable under colour-vision deficiency, and direction is never colour-alone | Validator table in [brand](brand.md); `▲`/`▼` in crosshair readout; `hollow-up` style | WS4 | ✅ |
 | AC-BRAND-03 | System typography keeps the price gutter stable | `e2e/chart.spec.ts` (450 ms throttled TTF, 0 px axis-line shift) | WS5 | ✅ |
-| AC-BRAND-04 | Obsidian and Paper keep Tape B blue and violet | `apps/demo/styles.css` tokens, proportional system type, `tape-b-icon.png` | WS9 | ✅ |
+| AC-BRAND-04 | Obsidian and Paper use the specified directional, plot and surface colours across the chart and interface | e2e/palette.spec.ts and theme.test.ts | WS4, WS9, WS10 | ✅ |
 
 ## Performance budgets (speed)
 

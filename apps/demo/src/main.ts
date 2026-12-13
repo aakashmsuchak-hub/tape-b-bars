@@ -167,13 +167,19 @@ function initDemo(): void {
   }
   function readout(v: Parameters<NonNullable<ChartOptions["onReadout"]>>[0]) {
     $("price").textContent = v ? money(v.price) : "—";
-    const change = $("change");
+    const change = $("change-value");
+    const caption = $("change-caption");
     bars = v?.bars ?? 0;
-    if (v && v.previous !== 0) {
+    if (v && v.bars >= 2 && v.previous !== 0) {
       const pct = 100 * (v.price / v.previous - 1);
-      change.textContent = v.bars < 2 ? "" : (pct >= 0 ? "+" : "") + pct.toFixed(2) + "% vs prior close";
-      change.dataset.tone = pct < 0 ? "down" : "live";
-    } else change.textContent = "Waiting for prices…";
+      change.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%";
+      change.dataset.tone = pct < 0 ? "down" : pct > 0 ? "up" : "flat";
+      caption.textContent = "vs prior close";
+    } else {
+      change.textContent = "";
+      delete change.dataset.tone;
+      caption.textContent = v ? "" : "Waiting for prices…";
+    }
     guidance();
   }
   function chooseTool(next: typeof tool) {
@@ -210,7 +216,7 @@ function initDemo(): void {
   const help = {
     none: "Choose one study to compare with price.",
     volume: "Trading volume appears only when the source reports it.",
-    macd: "The blue line compares the 12 and 26 candle averages. The second line smooths that difference over nine candles.",
+    macd: "The blue line compares the 12 and 26 candle averages. The violet line smooths that difference over nine candles.",
     rsi: "RSI compares gains with losses over 14 candles. The guides mark 30 and 70.",
     flow: "Chaikin money flow weights closes by volume over 20 candles. Positive values suggest buying pressure. It needs reported volume.",
   };
@@ -346,10 +352,13 @@ function initDemo(): void {
       crosshairDetail.append(ev.pending ? " · Checking history" : ev.gap ? " · No price reported" : "");
       return;
     }
+    const direction = document.createElement("span");
+    direction.className = "direction";
+    direction.dataset.tone = b.c >= b.o ? "up" : "down";
+    direction.textContent = b.c >= b.o ? "▲" : "▼";
     crosshairDetail.append(
-      "   " +
-        (b.c >= b.o ? "▲" : "▼") +
-        "   Open " +
+      "   ", direction,
+      "   Open " +
         money(b.o) +
         "   High " +
         money(b.h) +

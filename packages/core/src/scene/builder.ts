@@ -31,7 +31,7 @@ import { alignTime, bucketEnd, type Timeframe } from "../time/timeframe.js";
 import { type BarCell, BarFlag, type GapKind, type GapRange, type PriceFormat } from "../types.js";
 import type { Color, LayerId, Primitive, Scene, TextMeasurer } from "./displayList.js";
 import type { ChartLayout } from "./layout.js";
-import type { ChartTheme } from "./theme.js";
+import { type ChartTheme, DOWN_LABEL_INK } from "./theme.js";
 
 export interface RulerRenderState {
   readonly fromSlot: number;
@@ -104,7 +104,7 @@ export function snapToDeviceHalfPixel(cssCoord: number, dpr = 1): number {
 }
 
 function pillTextColor(theme: ChartTheme, kind: "up" | "down" | "warning" | "accent"): Color {
-  if (kind === "down" && theme.id==="light") return theme.text;
+  if (kind === "down") return DOWN_LABEL_INK;
   return theme.background;
 }
 
