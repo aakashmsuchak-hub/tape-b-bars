@@ -816,16 +816,34 @@ describe("WS4 HeadlessChart lifecycle, data hygiene, and acceptance criteria", (
     expect(summary).toContain("BTC/USD 1m");
     expect(summary.length).toBeLessThan(200);
 
-    // Verify 2,000 visible bars build well within 4ms budget (AC-PERF-02)
+    // Smoke check that 2,000 visible bars build quickly (AC-PERF-02).
+    // The strict budget (base mean <= 4 ms, overlay <= 1 ms) is gated by
+    // `npm run bench`, which warms up and averages 40 builds. A single cold
+    // wall-clock sample here also timed JIT warm-up and any GC pause, and
+    // flaked on shared CI runners (29.6 ms once). So: warm up, force a dirty
+    // base layer before every timed build, and assert on the median.
     chart5000.resize(4200, 600);
     chart5000.dispatch({ kind: "zoomAt", x: 4000, factor: 0.2 }); // barSpacing = 2
     chart5000.goLive();
-    const tStart = performance.now();
-    const wideScene = chart5000.renderNow();
-    const elapsedMs = performance.now() - tStart;
+    const wideScene = chart5000.renderNow(); // warm-up build
     const wideCandles = wideScene.layers.base!.find((p): p is Extract<Primitive, { op: "candles" }> => p.op === "candles")!;
     expect(wideCandles.x.length).toBeGreaterThanOrEqual(2000);
-    expect(elapsedMs).toBeLessThan(20);
+
+    const samplesMs: number[] = [];
+    let previousBase = wideScene.layers.base;
+    for (let i = 0; i < 9; i++) {
+      // A tick in the live bucket dirties the base layer, so each timed
+      // renderNow() is a real rebuild, not a reuse of the cached layer.
+      chart5000.pushTicks(k5000, [{ ts: (T0 + 6000 * 60) * 1000 + i * 100, p: 100 + (i % 2), seq: i + 1 }]);
+      const tStart = performance.now();
+      const scene = chart5000.renderNow();
+      samplesMs.push(performance.now() - tStart);
+      expect(scene.layers.base).not.toBe(previousBase);
+      previousBase = scene.layers.base;
+    }
+    samplesMs.sort((a, b) => a - b);
+    const medianMs = samplesMs[Math.floor(samplesMs.length / 2)]!;
+    expect(medianMs).toBeLessThan(20);
 
     chart500.destroy();
     chart5000.destroy();
