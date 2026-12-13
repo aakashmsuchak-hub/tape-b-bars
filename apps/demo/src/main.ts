@@ -1,3 +1,5 @@
+import { createLens } from "./lens.js";
+import { movementFeedback } from "./feedback.js";
 /**
  * Tape B Bars Demo Application (WS9).
  *
@@ -9,6 +11,7 @@ import {
   alignTime,
   type Bar,
   type ChartApi,
+  type ChartOptions,
   type ChartDigest,
   type ChaosController,
   connectChaosFeed,
@@ -23,10 +26,30 @@ import { runReplayScenario, type ReplayController } from "./replayScenario.js";
 import { startOfflineSimFeed } from "./simOnly.js";
 
 const SYMBOLS: Readonly<Record<string, Omit<SeriesDescriptor, "timeframe">>> = {
-  "BTC/USD": { symbol: "BTC/USD", priceFormat: { precision: 2, minMove: 0.01 }, session: "24x7", hasVolume: false },
-  "ETH/USD": { symbol: "ETH/USD", priceFormat: { precision: 2, minMove: 0.01 }, session: "24x7", hasVolume: false },
-  AAPL: { symbol: "AAPL", priceFormat: { precision: 2, minMove: 0.01 }, session: "us-equity", hasVolume: true },
-  "EUR/USD": { symbol: "EUR/USD", priceFormat: { precision: 5, minMove: 0.00001 }, session: "24x5", hasVolume: false },
+  "BTC/USD": {
+    symbol: "BTC/USD",
+    priceFormat: { precision: 2, minMove: 0.01, usd: true },
+    session: "24x7",
+    hasVolume: false,
+  },
+  "ETH/USD": {
+    symbol: "ETH/USD",
+    priceFormat: { precision: 2, minMove: 0.01, usd: true },
+    session: "24x7",
+    hasVolume: false,
+  },
+  AAPL: {
+    symbol: "AAPL",
+    priceFormat: { precision: 2, minMove: 0.01, usd: true },
+    session: "us-equity",
+    hasVolume: true,
+  },
+  "EUR/USD": {
+    symbol: "EUR/USD",
+    priceFormat: { precision: 5, minMove: 0.00001 },
+    session: "24x5",
+    hasVolume: false,
+  },
 };
 
 function $(id: string): HTMLElement {
@@ -96,7 +119,7 @@ function initDemo(): void {
 
   let currentMode: "live" | "replay" = "live";
   let currentTheme: "dark" | "light" = "dark";
-  let integrityEnabled = true;
+  let integrityEnabled = false;
   let hollowUp = false;
   let currentSymbol = "BTC/USD";
   let currentTf = "1m";
@@ -105,12 +128,154 @@ function initDemo(): void {
   let chaosWasUsed = false;
   let lastPartition: { fromMs: number; toMs: number } | null = null;
 
+  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const date = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZoneName: "short",
+  });
+  const money = (n: number) =>
+    currentMode === "live" && currentSymbol === "EUR/USD" ? n.toFixed(5) : usd.format(Number(n.toFixed(2)));
+  const selection = () => (currentMode === "live" ? currentTf : "1m");
+  type Line = NonNullable<ChartOptions["lines"]>[number];
+  let lines: Line[] = [];
+  const studies = { ma50: false, ma200: false };
+  let tool: NonNullable<ChartOptions["tool"]> = "move";
+  let panel: NonNullable<ChartOptions["panel"]> = "none";
+  let bars = 0;
+  let savedNotes = false;
+  const stopFeedback = movementFeedback(container, $("sound"), $("haptic"));
+  function guidance() {
+    $("hint").textContent =
+      tool === "measure"
+        ? "Drag between two candles to compare the move with recent volatility."
+        : tool === "trend"
+          ? "Drag between two points to draw a line."
+          : selection().endsWith("s")
+            ? "Built from recent ticks. An empty interval means no quote was recorded."
+            : "Drag to move through time. Scroll or pinch to zoom.";
+    const items = [];
+    if (studies.ma50)
+      items.push('<span class="short">MA 50' + (bars < 50 ? " · needs 50 candles" : "") + "</span>");
+    if (studies.ma200)
+      items.push('<span class="long">MA 200' + (bars < 200 ? " · needs 200 candles" : "") + "</span>");
+    $("legend").innerHTML = items.join("");
+  }
+  function readout(v: Parameters<NonNullable<ChartOptions["onReadout"]>>[0]) {
+    $("price").textContent = v ? money(v.price) : "—";
+    const change = $("change");
+    bars = v?.bars ?? 0;
+    if (v && v.previous !== 0) {
+      const pct = 100 * (v.price / v.previous - 1);
+      change.textContent = v.bars < 2 ? "" : (pct >= 0 ? "+" : "") + pct.toFixed(2) + "% vs prior close";
+      change.dataset.tone = pct < 0 ? "down" : "live";
+    } else change.textContent = "Waiting for prices…";
+    guidance();
+  }
+  function chooseTool(next: typeof tool) {
+    tool = next;
+    $("trend").setAttribute("aria-pressed", String(tool === "trend"));
+    $("tab-inspector").setAttribute("aria-pressed", String(tool === "measure"));
+    $("undo").hidden = !lines.length;
+    rulerDetail.textContent = "";
+    chart.setOptions({ tool, lines: [...lines, ...(lens.fixed() ?? [])] });
+    guidance();
+  }
+  function resetDrawing() {
+    lens.clear();
+    lines = [];
+    chooseTool("move");
+    crosshairDetail.replaceChildren();
+    $("analysis-text").hidden = false;
+    goLiveBtn.hidden = true;
+  }
+  $("trend").onclick = () => chooseTool(tool === "trend" ? "move" : "trend");
+  $("tab-inspector").onclick = () => chooseTool(tool === "measure" ? "move" : "measure");
+  $("undo").onclick = () => {
+    lines = lines.slice(0, -1);
+    chooseTool("move");
+  };
+  for (const id of ["ma50", "ma200"] as const) {
+    $(id).onclick = () => {
+      studies[id] = !studies[id];
+      $(id).setAttribute("aria-pressed", String(studies[id]));
+      chart.setOptions(studies);
+      guidance();
+    };
+  }
+  const help = {
+    none: "Choose one study to compare with price.",
+    volume: "Trading volume appears only when the source reports it.",
+    macd: "The blue line compares the 12 and 26 candle averages. The second line smooths that difference over nine candles.",
+    rsi: "RSI compares gains with losses over 14 candles. The guides mark 30 and 70.",
+    flow: "Chaikin money flow weights closes by volume over 20 candles. Positive values suggest buying pressure. It needs reported volume.",
+  };
+  for (const b of $("panels").querySelectorAll("button")) {
+    b.onclick = () => {
+      panel = b.dataset.panel as typeof panel;
+      for (const other of $("panels").querySelectorAll("button"))
+        other.setAttribute("aria-pressed", String(b === other));
+      chart.setOptions({ panel });
+      $("study-help").textContent = help[panel];
+    };
+  }
+  $("agent").onsubmit = (e) => {
+    e.preventDefault();
+    const field = $("agent").querySelector("textarea")!;
+    try {
+      const data: unknown = JSON.parse(field.value);
+      if (!Array.isArray(data) || data.length < 1 || data.length > 20) throw Error();
+      const imported = data.map(({ t1, t2, p1, p2, label }) => {
+        if (
+          ![t1, t2].every((t) => Number.isSafeInteger(t) && t >= 0 && t < 4102444800) ||
+          t2 <= t1 ||
+          ![p1, p2].every((p) => Number.isFinite(p) && p > 0 && p < 1e10) ||
+          (label !== undefined && typeof label !== "string")
+        )
+          throw Error();
+        return { t1, t2, p1, p2, author: "agent" as const, label: "Agent · " + (label || "Line").slice(0, 32) };
+      });
+      lines = [...lines, ...imported].slice(-60);
+      chooseTool("move");
+      field.value = "";
+      $("import-error").textContent = "";
+      $("agent").hidePopover();
+    } catch {
+      $("import-error").textContent = "Check the prices and times. Use 1 to 20 lines with the earlier time first.";
+    }
+  };
+
+  const lens = createLens(
+    (opts) => {
+      const fixed = lens.fixed();
+      chart.setOptions({
+        levels: true,
+        levelKinds: fixed || !opts.levels ? [] : (opts.levelKinds ?? []),
+        lines: [...lines, ...(fixed ?? [])],
+      });
+    },
+    () => ({ symbol: symbolSelect.value, interval: selection() }),
+    money,
+  );
+
   const chart: ChartApi = createChart(container, {
     theme: currentTheme,
     candleStyle: "solid",
     wheel: "zoom",
     touchScroll: "vertical",
-    integrityOverlay: true,
+    integrityOverlay: false,
+    panel,
+    onReadout: readout,
+    levels: true,
+    onAnalysis: lens.analysis,
+    onTrend(line) {
+      lines = [...lines, line].slice(-60);
+      chooseTool("move");
+    },
     a11ySummary: true,
   });
 
@@ -121,39 +286,40 @@ function initDemo(): void {
   const isOfflineSim = new URLSearchParams(window.location.search).get("simOnly") === "1";
 
   function updateStatusBadges(st: StatusEvent): void {
-    const transportTone =
-      st.transport === "live"
-        ? "live"
-        : st.transport === "reconnecting" || st.transport === "stale"
-          ? "warn"
-          : "violet";
-    badgeTransport.dataset.tone = transportTone;
-    badgeTransport.innerHTML = `Transport: <strong>${st.transport}</strong>`;
-
-    const ageTxt = st.quoteAgeMs !== null ? ` · ${Math.round(st.quoteAgeMs / 1000)}s` : "";
-    const freshTone = st.freshness === "stale" ? "warn" : st.freshness === "fresh" ? "live" : "";
-    badgeFreshness.dataset.tone = freshTone;
-    badgeFreshness.innerHTML = `Quote: <strong>${st.freshness}${st.freshness === "stale" || st.freshness === "quiet" ? ageTxt : ""}</strong>`;
-
-    if (st.simulated) {
-      badgeSource.dataset.tone = "warn";
-      badgeSource.innerHTML = isOfflineSim
-        ? "Source: <strong>Simulated (Offline)</strong>"
-        : "Source: <strong>Simulated</strong>";
-    } else {
-      badgeSource.dataset.tone = "live";
-      badgeSource.innerHTML = "Source: <strong>Data from Twelve Data</strong>";
-    }
-
-    if (st.pendingRepairs > 0) {
-      badgePending.hidden = false;
-      badgePending.dataset.tone = "gold";
-      badgePending.innerHTML = `Repairs: <strong>${st.pendingRepairs} backfilling</strong>`;
-    } else {
-      badgePending.hidden = true;
-    }
+    badgeTransport.dataset.tone = st.transport === "live" ? "live" : "warn";
+    badgeTransport.textContent =
+      currentMode === "replay"
+        ? "Replay"
+        : st.transport === "live"
+          ? st.freshness === "fresh"
+            ? "Live"
+            : "Connected"
+          : st.transport[0]!.toUpperCase() + st.transport.slice(1);
+    badgeSource.textContent =
+      currentMode === "replay"
+        ? "Sample prices"
+        : st.simulated
+          ? "Simulated"
+          : st.transport === "live"
+            ? "Twelve Data"
+            : "";
+    badgeFreshness.textContent =
+      currentMode === "replay"
+        ? ""
+        : st.freshness === "market-closed"
+          ? "Market closed"
+          : st.freshness === "fresh"
+            ? ""
+            : st.quoteAgeMs === null
+              ? ""
+              : "Price delayed";
+    badgePending.hidden = st.pendingRepairs === 0;
+    badgePending.textContent = "Checking history";
   }
-
+  chart.on("viewport", (v) => {
+    lens.viewport(v.from, v.to, v.followLive);
+    goLiveBtn.hidden = v.followLive;
+  });
   chart.on("status", updateStatusBadges);
 
   chart.on("stats", (stats) => {
@@ -167,40 +333,58 @@ function initDemo(): void {
   });
 
   chart.on("crosshair", (ev) => {
-    if (ev.time === null) {
-      crosshairDetail.textContent = "Pointer outside plot.";
+    crosshairDetail.replaceChildren();
+    $("analysis-text").hidden = false;
+    if (ev.time === null) return;
+    $("analysis-text").hidden = true;
+    const time = document.createElement("time");
+    time.dateTime = new Date(ev.time * 1000).toISOString();
+    time.textContent = date.format(ev.time * 1000);
+    crosshairDetail.append(time);
+    const b = ev.bar;
+    if (!b) {
+      crosshairDetail.append(ev.pending ? " · Checking history" : ev.gap ? " · No price reported" : "");
       return;
     }
-    const iso = new Date(ev.time * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
-    if (ev.gap !== null) {
-      crosshairDetail.textContent = `${iso} · GAP: ${ev.gap.kind}${ev.pending ? " (backfill in flight)" : ""}`;
-      return;
-    }
-    if (ev.bar !== null) {
-      const b = ev.bar;
-      const diff = b.c - b.o;
-      const arrow = diff >= 0 ? "▲" : "▼";
-      const pct = b.o !== 0 ? ((diff / b.o) * 100).toFixed(2) : "0.00";
-      let revNote = "";
-      if (ev.revision !== null) {
-        const p = ev.revision.provisional;
-        const f = ev.revision.final;
-        revNote = ` | REVISED: live O=${p.o} H=${p.h} L=${p.l} C=${p.c} vs final O=${f.o} H=${f.h} L=${f.l} C=${f.c}`;
-      }
-      crosshairDetail.textContent = `${iso} · ${arrow} ${pct}% · O=${b.o} H=${b.h} L=${b.l} C=${b.c}${revNote}`;
-      return;
-    }
-    crosshairDetail.textContent = `${iso} · empty slot`;
+    crosshairDetail.append(
+      "   " +
+        (b.c >= b.o ? "▲" : "▼") +
+        "   Open " +
+        money(b.o) +
+        "   High " +
+        money(b.h) +
+        "   Low " +
+        money(b.l) +
+        "   Close " +
+        money(b.c),
+    );
+    if (Number.isFinite(b.v)) crosshairDetail.append("   Volume " + b.v.toLocaleString("en-US"));
+    if (ev.revision)
+      crosshairDetail.append(
+        " · Revised close from " + money(ev.revision.provisional.c) + " to " + money(ev.revision.final.c),
+      );
   });
-
   chart.on("measure", (m) => {
-    if (m.status === "ok") {
-      const sign = m.change >= 0 ? "+" : "";
-      const gaps = m.gapSlots > 0 ? ` · ${m.gapSlots} gaps` : "";
-      rulerDetail.textContent = `${sign}${m.changePct.toFixed(2)}% (${sign}${m.change.toFixed(2)}) · ${m.bars} bars${gaps} · ${m.zScore.toFixed(2)}σ (EWMA σ/bar=${(m.sigmaPerBar * 100).toFixed(3)}%)`;
-    } else {
-      rulerDetail.textContent = `Status: ${m.status} (${m.bars} slots, ${m.gapSlots} gaps) — z-score withheld honestly`;
-    }
+    const change =
+      (m.change >= 0 ? "Up " : "Down ") +
+      money(Math.abs(m.change)) +
+      " (" +
+      m.changePct.toFixed(2) +
+      "%) over " +
+      m.bars +
+      " intervals. ";
+    const context =
+      m.status === "ok"
+        ? Math.abs(m.zScore).toFixed(2) + "σ · " + Math.abs(m.zScore).toFixed(1) + " times the typical move."
+        : m.status === "insufficient-data"
+          ? "Need 30 earlier returns to compare."
+          : m.status === "zero-volatility"
+            ? "Earlier prices were flat."
+            : "Choose two different candles.";
+    rulerDetail.textContent =
+      (m.status === "same-slot" ? "" : change) +
+      context +
+      (m.gapSlots ? " Missing intervals · " + m.gapSlots : "");
   });
 
   function startLiveFeed(): void {
@@ -242,6 +426,14 @@ function initDemo(): void {
   function setMode(mode: "live" | "replay"): void {
     if (currentMode === mode) return;
     currentMode = mode;
+    if (mode === "replay") savedNotes = integrityEnabled;
+    integrityEnabled = mode === "replay" || savedNotes;
+    toggleIntegrityBtn.setAttribute("aria-pressed", String(integrityEnabled));
+    chart.setOptions({ integrityOverlay: integrityEnabled });
+    resetDrawing();
+    symbolSelect.value = mode === "replay" ? "BTC/USD" : currentSymbol;
+    for (const b of tfGroup.querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(b.dataset.tf === selection()));
     modeLiveBtn.setAttribute("aria-pressed", String(mode === "live"));
     modeReplayBtn.setAttribute("aria-pressed", String(mode === "replay"));
     replayBanner.hidden = mode !== "replay";
@@ -259,7 +451,7 @@ function initDemo(): void {
           replayStatusText.textContent = text;
         },
         onDigest: (verdict, detail) => {
-          replayDigestBadge.textContent = `Digest: ${detail}`;
+          replayDigestBadge.textContent = `${detail}`;
           replayDigestBadge.dataset.tone = verdict === "repaired" ? "live" : verdict === "diverged" ? "warn" : "";
         },
       });
@@ -279,7 +471,7 @@ function initDemo(): void {
           replayStatusText.textContent = text;
         },
         onDigest: (verdict, detail) => {
-          replayDigestBadge.textContent = `Digest: ${detail}`;
+          replayDigestBadge.textContent = `${detail}`;
           replayDigestBadge.dataset.tone = verdict === "repaired" ? "live" : verdict === "diverged" ? "warn" : "";
         },
       });
@@ -295,7 +487,7 @@ function initDemo(): void {
         replayStatusText.textContent = text;
       },
       onDigest: (verdict, detail) => {
-        replayDigestBadge.textContent = `Digest: ${detail}`;
+        replayDigestBadge.textContent = `${detail}`;
         replayDigestBadge.dataset.tone = verdict === "repaired" ? "live" : verdict === "diverged" ? "warn" : "";
       },
     });
@@ -305,6 +497,7 @@ function initDemo(): void {
   symbolSelect.addEventListener("change", () => {
     if (currentMode !== "live") return;
     currentSymbol = symbolSelect.value;
+    resetDrawing();
     const baseDesc = SYMBOLS[currentSymbol] ?? SYMBOLS["BTC/USD"]!;
     liveSessionStartSec = Math.floor(Date.now() / 1000);
     lastPartition = null;
@@ -317,11 +510,13 @@ function initDemo(): void {
     if (!btn || !btn.dataset.tf) return;
     const tf = btn.dataset.tf;
     if (tf === currentTf) return;
+    const seconds = tf.endsWith("s") || currentTf.endsWith("s");
     currentTf = tf;
+    resetDrawing();
     for (const b of tfGroup.querySelectorAll("button")) {
       b.setAttribute("aria-pressed", String(b === btn));
     }
-    activeKey = chart.setTimeframe(tf);
+    activeKey = seconds ? chart.setSeries({ ...SYMBOLS[currentSymbol]!, timeframe: tf }) : chart.setTimeframe(tf);
   });
 
   toggleIntegrityBtn.addEventListener("click", () => {
@@ -341,7 +536,7 @@ function initDemo(): void {
   toggleThemeBtn.addEventListener("click", () => {
     currentTheme = currentTheme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = currentTheme;
-    toggleThemeBtn.textContent = currentTheme === "dark" ? "Light" : "Dark";
+    toggleThemeBtn.textContent = currentTheme === "dark" ? "Switch to Paper" : "Switch to Tape B Obsidian";
     chart.setOptions({ theme: currentTheme });
   });
 
@@ -518,7 +713,7 @@ function initDemo(): void {
       const k = c.setSeries({
         symbol: "BTC/USD",
         timeframe: "1m",
-        priceFormat: { precision: 2, minMove: 0.01 },
+        priceFormat: { precision: 2, minMove: 0.01, usd: true },
         session: "24x7",
         hasVolume: false,
       });
@@ -554,6 +749,8 @@ function initDemo(): void {
 
   window.addEventListener("beforeunload", () => {
     stopFeeds();
+    lens.reset();
+    stopFeedback();
     chart.destroy();
   });
 }

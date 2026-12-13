@@ -1,3 +1,5 @@
+import type {ChartOptions} from "../api.js";
+import {drawStudies} from "./studies.js";
 /**
  * Pure CSS-pixel display-list scene builder (WS4, ADR 0001, ADR 0005).
  *
@@ -50,6 +52,7 @@ export interface SceneBuildInput {
   readonly calendar: SlotCalendar;
   readonly timeframe: Timeframe;
   readonly priceFormat: PriceFormat;
+  readonly analysis?:ChartOptions;
   readonly hasVolume: boolean;
   readonly timeScale: TimeScale;
   readonly priceScale: PriceScale;
@@ -101,7 +104,7 @@ export function snapToDeviceHalfPixel(cssCoord: number, dpr = 1): number {
 }
 
 function pillTextColor(theme: ChartTheme, kind: "up" | "down" | "warning" | "accent"): Color {
-  if (kind === "down") return theme.text;
+  if (kind === "down" && theme.id==="light") return theme.text;
   return theme.background;
 }
 
@@ -196,25 +199,13 @@ function emitGapPrimitives(
         out.push({
           op: "hatch",
           x: x1,
-          y: plot.y,
+          y: plot.y+plot.h-6,
           w: gw,
-          h: plot.h,
+          h: 6,
           stroke: theme.warning,
           spacing: 7,
         });
-        if (gw >= 40) {
-          out.push({
-            op: "text",
-            x: x1 + gw / 2,
-            y: plot.y + 18,
-            text: "missing",
-            fill: theme.warning,
-            font: theme.fonts.ui,
-            align: "center",
-            baseline: "middle",
-            background: theme.surface,
-          });
-        }
+
         break;
       }
 
@@ -222,25 +213,13 @@ function emitGapPrimitives(
         out.push({
           op: "hatch",
           x: x1,
-          y: plot.y,
+          y: plot.y+plot.h-6,
           w: gw,
-          h: plot.h,
+          h: 6,
           stroke: theme.accent,
           spacing: 5,
         });
-        if (gw >= 48) {
-          out.push({
-            op: "text",
-            x: x1 + gw / 2,
-            y: plot.y + 18,
-            text: "backfilling",
-            fill: theme.accent,
-            font: theme.fonts.ui,
-            align: "center",
-            baseline: "middle",
-            background: theme.surface,
-          });
-        }
+
         break;
       }
 
@@ -248,25 +227,13 @@ function emitGapPrimitives(
         out.push({
           op: "hatch",
           x: x1,
-          y: plot.y,
+          y: plot.y+plot.h-6,
           w: gw,
-          h: plot.h,
+          h: 6,
           stroke: theme.gapHatch,
           spacing: 9,
         });
-        if (gw >= 54) {
-          out.push({
-            op: "text",
-            x: x1 + gw / 2,
-            y: plot.y + 18,
-            text: "not in source",
-            fill: theme.textMuted,
-            font: theme.fonts.ui,
-            align: "center",
-            baseline: "middle",
-            background: theme.surface,
-          });
-        }
+
         break;
       }
 
@@ -331,6 +298,7 @@ function buildBaseLayer(input: SceneBuildInput): Primitive[] {
   out.push({ op: "rect", x: priceAxis.x, y: 0, w: priceAxis.w, h: timeAxis.y, fill: theme.surface });
   out.push({ op: "rect", x: 0, y: timeAxis.y, w: width, h: timeAxis.h, fill: theme.surface });
 
+  if (!store.length) return out;
   const { from, to } = timeScale.visibleSlots();
   const visibleBars = collectVisibleBars(store, calendar, from, to);
   const bodyWidth = computeCandleBodyWidth(timeScale.barSpacing);
@@ -479,7 +447,7 @@ function buildBaseLayer(input: SceneBuildInput): Primitive[] {
   }
 
   // 3. Volume pane (ONLY when hasVolume && volumePane !== null)
-  if (hasVolume && volumePane !== null && volumePane.w > 0 && volumePane.h > 0) {
+  if ((input.analysis?.panel ?? (hasVolume?"volume":"none"))==="volume" && volumePane !== null && volumePane.w > 0 && volumePane.h > 0) {
     out.push({
       op: "line",
       x1: volumePane.x,
@@ -518,6 +486,7 @@ function buildBaseLayer(input: SceneBuildInput): Primitive[] {
     out.push({ op: "unclip" });
   }
 
+  drawStudies(out,input,visibleBars);
   // 4. Axis separator lines
   out.push({
     op: "line",
@@ -539,7 +508,10 @@ function buildBaseLayer(input: SceneBuildInput): Primitive[] {
   });
 
   // 5. Price axis tick labels
+  const latest=store.last();
+  const tagY=latest?clamp(priceScale.priceToY(latest.c),10,Math.max(10,plot.h-24)):NaN;
   for (const pt of priceTicks) {
+    if(input.analysis?.onReadout && (Math.abs(pt.pos-tagY)<17 || pt.pos<7 || pt.pos>plot.h-7))continue;
     const ty = plot.y + pt.pos;
     out.push({
       op: "line",
@@ -728,7 +700,7 @@ function buildOverlayLayer(input: SceneBuildInput): Primitive[] {
       background: lineStroke,
     });
 
-    if (status.freshness !== "market-closed") {
+    if (!input.analysis?.onReadout && status.freshness !== "market-closed") {
       const nowSec = Math.floor(nowMs / 1000);
       const lastEndSec = bucketEnd(lastBar.t, timeframe);
       const activeOpen = lastEndSec > nowSec ? lastBar.t : alignTime(nowSec, timeframe);
@@ -750,7 +722,7 @@ function buildOverlayLayer(input: SceneBuildInput): Primitive[] {
 
   // 2. Honest status badges in top-right of plot (transport, freshness, simulation kept distinct)
   if (plot.w > 0 && plot.h > 0) {
-    const badges = buildStatusBadges(status, theme);
+    const badges = input.analysis?.onReadout ? [] : buildStatusBadges(status, theme);
     let badgeY = plot.y + 12;
     const badgeX = plot.x + plot.w - 10;
     for (const badge of badges) {
@@ -823,7 +795,7 @@ function buildOverlayLayer(input: SceneBuildInput): Primitive[] {
     out.push({ op: "rect", x: xB - 3, y: yB - 3, w: 6, h: 6, fill: theme.accent });
     out.push({ op: "unclip" });
 
-    const summary = formatRulerSummary(ruler.measurement, priceFormat.precision);
+    const summary = priceFormat.usd?formatPrice(ruler.measurement.change,priceFormat)+" · "+ruler.measurement.bars+" intervals":formatRulerSummary(ruler.measurement, priceFormat.precision);
     const pillX = clamp((xA + xB) * 0.5, plot.x + 80, Math.max(plot.x + 80, plot.x + plot.w - 80));
     const pillY = clamp(Math.min(yA, yB) - 18, plot.y + 30, Math.max(plot.y + 30, plot.y + plot.h - 16));
     out.push({
@@ -902,7 +874,7 @@ function buildOverlayLayer(input: SceneBuildInput): Primitive[] {
     }
 
     // Top-left OHLC readout with ▲ / ▼ + signed change + %
-    if (crosshair.bar !== null) {
+    if (!input.analysis?.onReadout && crosshair.bar !== null) {
       const b = crosshair.bar;
       const change = b.c - b.o;
       const pct = b.o !== 0 ? (change / b.o) * 100 : 0;

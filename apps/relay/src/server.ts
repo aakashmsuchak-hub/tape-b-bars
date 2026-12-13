@@ -1,3 +1,4 @@
+import {createLens} from "./lens.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
@@ -277,18 +278,18 @@ export function createRelayServer(
         },
         {
           onTick: (tick) => {
+            broadcastTick(tick);
             for (const [key, store] of tdStores) {
               if (key.startsWith(`${tick.sym}|`)) {
                 store.applyTicks([
                   {
-                    ts: tick.ts,
+                    ts: tick.ts,seq:replayRing.currentSeq(tick.sym),
                     p: tick.p,
                     ...(tick.size !== undefined ? { size: tick.size } : {}),
                   },
                 ]);
               }
             }
-            broadcastTick(tick);
           },
           onStatus: (status) => broadcastStatus(status),
           onLog: (line) => appendLog(line),
@@ -368,7 +369,7 @@ export function createRelayServer(
     res.writeHead(200, {
       "Content-Type": contentType,
       "Content-Length": data.byteLength,
-      "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=3600",
+      "Cache-Control": [".html",".css",".js"].includes(ext) ? "no-cache" : "public, max-age=3600",
       "X-Content-Type-Options": "nosniff",
     });
     if (method === "HEAD") {
@@ -378,6 +379,7 @@ export function createRelayServer(
     }
   };
 
+  const lens=createLens(clock,sendJson);
   const handleHttpRequest = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const origin = req.headers.origin;
     if (config.allowedOrigins) {
@@ -406,6 +408,10 @@ export function createRelayServer(
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     const pathname = url.pathname;
 
+    if(pathname==="/mcp"||pathname==="/v1/lens"){
+      if(req.method==="POST"&&!checkRateLimit(req.socket.remoteAddress??"unknown",clock()))return sendJson(res,429,{error:"rate_limited"});
+      return lens(req,res,pathname);
+    }
     if (req.method !== "GET" && req.method !== "HEAD") {
       sendJson(res, 405, { error: "method_not_allowed", message: "Method not allowed" });
       return;
@@ -477,6 +483,16 @@ export function createRelayServer(
       const fromSec = Math.floor(fromNum);
       const toSec = Math.floor(toNum);
 
+      // Seconds are built from retained events. Minute OHLC cannot resolve intrabar paths.
+      if(parsedTf.unit==="s"){
+        const recent=new ReferenceSeriesStore({timeframe:parsedTf,retainBuckets:5000});
+        recent.applyTicks(replayRing.recent(sym,nowMs).sort((a,b)=>a.ts-b.ts||a.seq-b.seq));
+        const rows=recent.slice(0,recent.length).filter(b=>b.t>=fromSec&&b.t<=toSec).slice(-limit);
+        sendJson(res,200,{sym,tf:tfStr,asOf:nowMs,absentMeans:"unknown",
+          coverage:{from:rows[0]?.t??toSec,to:rows.at(-1)?.t??toSec},
+          bars:rows.map(b=>[b.t,b.o,b.h,b.l,b.c,Number.isFinite(b.v)?b.v:null]),exhausted:true});
+        return;
+      }
       if (simulator) {
         const history = simulator.getHistory(sym, tfStr, fromSec, toSec, limit, nowMs);
         sendJson(res, 200, history);

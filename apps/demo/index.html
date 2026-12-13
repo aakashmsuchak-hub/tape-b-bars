@@ -1,178 +1,274 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tape B Bars · Honest Real-Time Financial Charting</title>
-  <link rel="icon" type="image/png" href="/tape-b-icon.png" />
-  <link rel="stylesheet" href="/styles.css" />
-</head>
-<body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <img src="/tape-b-icon.png" alt="Tape B Bars" width="30" height="30" />
-        <div class="brand-title">
-          <h1 class="brand-name">Tape B Bars</h1>
-          <span class="brand-tag">Zero-dep Canvas2D · Pure TS Core</span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tape B Bars · Markets</title>
+    <link rel="icon" type="image/png" href="/tape-b-icon.png" />
+    <link rel="stylesheet" href="/styles.css?v=5" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header>
+        <h1>
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <path d="M4 12v17M14 1v24M24 6v16" stroke="currentColor" stroke-width="2" />
+            <path d="M4 16v10M14 5v14M24 8v10" stroke="currentColor" stroke-width="7" /></svg
+          >Tape B Bars
+        </h1>
+        <nav>
+          <button id="mode-live" aria-pressed="true">Markets</button
+          ><button id="mode-replay" aria-pressed="false">Replay</button>
+        </nav>
+        <div class="end">
+          <button popovertarget="help">How to use</button
+          ><button popovertarget="options" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M1 5h4m5 0h9M1 15h10m5 0h3" />
+              <circle cx="7.5" cy="5" r="2.5" />
+              <circle cx="13.5" cy="15" r="2.5" />
+            </svg>
+          </button>
         </div>
+      </header>
+      <div id="help" popover>
+        <h2>Explore prices</h2>
+        <p>
+          Drag left or right to move through time. Scroll or pinch to zoom. Drag the prices on the right to stretch
+          the scale. Double-click the scale to reset it.
+        </p>
+        <p>
+          Move your pointer across a candle or hold your finger on it to see the opening, high, low and closing
+          prices.
+        </p>
+        <p>
+          Choose <b>Draw line</b> and drag between two points. Choose <b>Agent Lens</b> to mark repeated highs and
+          lows and connect recent turning points. The local rules check up to 120 completed candles in view.
+          Support and resistance need at least two touches.
+        </p>
+        <p>
+          Choose <b>Measure</b> and drag across a move. One sigma (σ) is the estimated typical size of a move over
+          that span. The estimate gives more weight to recent returns before your start point. It cannot predict
+          the next move.
+        </p>
+        <button popovertarget="help">Got it</button>
       </div>
-
-      <div class="toolbar-controls">
-        <div class="segmented" role="group" aria-label="Feed mode">
-          <button id="mode-live" type="button" aria-pressed="true">Live</button>
-          <button id="mode-replay" type="button" aria-pressed="false">Replay</button>
-        </div>
-
-        <select id="symbol-select" aria-label="Symbol">
-          <option value="BTC/USD" selected>BTC/USD</option>
-          <option value="ETH/USD">ETH/USD</option>
-          <option value="AAPL">AAPL (US Equity)</option>
-          <option value="EUR/USD">EUR/USD</option>
+      <div id="options" popover>
+        <h2>Chart settings</h2>
+        <button id="toggle-theme">Switch to Paper</button>
+        <button id="toggle-hollow" aria-pressed="false">Hollow rising candles</button>
+        <button id="toggle-integrity" aria-pressed="false">Show data corrections and gaps</button>
+        <button id="sound" aria-pressed="false">Sound on movement</button>
+        <button id="haptic" aria-pressed="false">Vibration on movement</button>
+        <button popovertarget="agent">Import agent lines</button>
+      </div>
+      <form id="agent" popover>
+        <h2>Agent annotations</h2>
+        <p>
+          Paste a JSON array for the selected market and interval. Each line needs two Unix times in seconds (t1,
+          t2), two prices (p1, p2) and an optional label. Equal prices mark a level.
+        </p>
+        <textarea aria-label="Agent lines" maxlength="10000" rows="5" required></textarea>
+        <p id="import-error" role="alert"></p>
+        <button>Add lines</button>
+      </form>
+      <section class="quote">
+        <select id="symbol-select" aria-label="Market">
+          <option>BTC/USD</option>
+          <option>ETH/USD</option>
+          <option>AAPL</option>
+          <option>EUR/USD</option>
         </select>
-
-        <div class="segmented" role="group" aria-label="Timeframe" id="tf-group">
-          <button type="button" data-tf="1m" aria-pressed="true">1m</button>
-          <button type="button" data-tf="5m" aria-pressed="false">5m</button>
-          <button type="button" data-tf="15m" aria-pressed="false">15m</button>
-          <button type="button" data-tf="1h" aria-pressed="false">1h</button>
+        <strong id="price">—</strong><span id="change"></span>
+        <div class="end feed">
+          <span id="badge-source"></span><span id="badge-transport">Connecting</span
+          ><span id="badge-freshness"></span><span id="badge-pending" hidden></span>
         </div>
-
-        <button id="toggle-integrity" type="button" class="active" aria-pressed="true">Integrity</button>
-        <button id="toggle-hollow" type="button" aria-pressed="false">Hollow Up</button>
-        <button id="toggle-theme" type="button">Light</button>
-        <button id="btn-go-live" type="button">Live ›</button>
+      </section>
+      <div id="replay-banner" hidden>
+        <strong>Sample replay</strong><span id="replay-status-text"></span>
+        <button id="btn-replay-run">Run again</button><button id="btn-replay-fast">Fast replay</button
+        ><span id="replay-digest-badge"></span>
       </div>
-    </header>
-
-    <section class="status-bar" aria-label="Feed status">
-      <div class="status-pills">
-        <span class="pill" id="badge-transport" data-tone="live">Transport: <strong>connecting</strong></span>
-        <span class="pill" id="badge-freshness">Quote: <strong>quiet</strong></span>
-        <span class="pill" id="badge-source" data-tone="warn">Source: <strong>connecting</strong></span>
-        <span class="pill" id="badge-pending" hidden>Repairs: <strong>0</strong></span>
+      <section class="tools">
+        <div id="tf-group" role="group" aria-label="Candle duration">
+          <button data-tf="1s" aria-pressed="false">1s</button><button data-tf="5s" aria-pressed="false">5s</button
+          ><button data-tf="15s" aria-pressed="false">15s</button
+          ><button data-tf="1m" aria-pressed="true">1m</button><button data-tf="5m" aria-pressed="false">5m</button
+          ><button data-tf="15m" aria-pressed="false">15m</button
+          ><button data-tf="1h" aria-pressed="false">1h</button>
+        </div>
+        <div class="actions">
+          <button popovertarget="studies">Studies ⌄</button>
+          <button id="levels" aria-pressed="true">Agent Lens</button>
+          <button id="trend" aria-pressed="false">Draw line</button>
+          <button id="tab-inspector" aria-pressed="false">Measure</button>
+          <button id="undo" hidden>Undo line</button>
+        </div>
+      </section>
+      <div id="studies" popover>
+        <h2>Moving averages</h2>
+        <button id="ma50" aria-pressed="false">50 candles</button
+        ><button id="ma200" aria-pressed="false">200 candles</button>
+        <h2>Below the chart</h2>
+        <div id="panels">
+          <button data-panel="none" aria-pressed="true">Off</button><button data-panel="volume">Volume</button
+          ><button data-panel="macd">MACD</button><button data-panel="rsi">RSI</button
+          ><button data-panel="flow">Money flow</button>
+        </div>
+        <p id="study-help">Choose one study to compare with price.</p>
       </div>
-      <span class="status-hint">Shift + drag: σ ruler · 2-finger hold (touch) · Wheel: zoom · Drag axis: scale</span>
-    </section>
-
-    <section class="replay-banner" id="replay-banner" hidden>
-      <div>
-        <strong class="serif">Replay · Recorded BTC/USD 1m Scenario</strong>
-        <span class="mono" id="replay-status-text">Ready — click Run Scripted Gap &amp; Revision</span>
+      <div id="lens" popover>
+        <h2>Agent Lens</h2>
+        <p>
+          The local rules look for repeated turning points and trends in up to 120 completed candles. Select a mark
+          to show or hide it. Squares identify the candles behind the mark.
+        </p>
+        <p id="lens-empty">No confirmed levels yet. Zoom out or wait for more candles.</p>
+        <div id="level-list"></div>
+        <button id="lens-toggle">Hide marks</button
+        ><button id="lens-auto" hidden>Resume automatic analysis</button>
+        <button popovertarget="lens">View chart</button>
+        <hr />
+        <h2>Connect your agent</h2>
+        <p>
+          Share these levels and their anchors with a trusted agent. It can choose which lines to draw and explain
+          why. Changing the view ends the session.
+        </p>
+        <button id="pair">Pair an agent</button><button id="unpair" hidden>Disconnect</button>
+        <p id="paired" role="status"></p>
+        <textarea id="pair-code" aria-label="Private pairing instructions" rows="5" readonly hidden></textarea>
       </div>
-      <div class="replay-actions">
-        <button id="btn-replay-run" type="button" class="active">Run 8s Gap &amp; Repair</button>
-        <button id="btn-replay-fast" type="button">Fast Run (1.5s)</button>
-        <span class="pill mono" id="replay-digest-badge">Digest: idle</span>
+      <div class="info">
+        <span id="analysis-text"></span><span id="legend"></span><span id="crosshair-detail"></span
+        ><button id="btn-go-live" hidden>Return to latest</button>
       </div>
-    </section>
-
-    <main class="chart-stage">
-      <div id="chart-container" class="chart-host"></div>
-    </main>
-
-    <section class="dock" aria-label="Diagnostics and verification tools">
-      <div class="dock-tabs" role="tablist">
-        <button id="tab-chaos" type="button" role="tab" aria-selected="true" aria-controls="panel-chaos">Chaos &amp; Convergence</button>
-        <button id="tab-inspector" type="button" role="tab" aria-selected="false" aria-controls="panel-inspector">Crosshair &amp; σ Ruler</button>
-        <button id="tab-leak" type="button" role="tab" aria-selected="false" aria-controls="panel-leak">Leak Meter</button>
-        <button id="tab-embeds" type="button" role="tab" aria-selected="false" aria-controls="panel-embeds">Embed Examples</button>
+      <main class="chart-stage" id="chart-container"></main>
+      <div class="guide">
+        <span id="hint">Drag to move through time. Scroll or pinch to zoom.</span><span id="ruler-detail"></span>
       </div>
+      <details>
+        <summary>Developer tools</summary>
+        <section class="dock" aria-label="Diagnostics and verification tools">
+          <div class="dock-tabs" role="tablist">
+            <button id="tab-chaos" type="button" role="tab" aria-selected="true" aria-controls="panel-chaos">
+              Connection tests
+            </button>
+            <button id="tab-leak" type="button" role="tab" aria-selected="false" aria-controls="panel-leak">
+              Memory test
+            </button>
+            <button id="tab-embeds" type="button" role="tab" aria-selected="false" aria-controls="panel-embeds">
+              Embed Examples
+            </button>
+          </div>
 
-      <div id="panel-chaos" class="dock-panel" role="tabpanel">
-        <div class="grid-2">
-          <div class="card">
-            <h3>Adversarial Transport Faults</h3>
-            <div class="control-row">
-              <label for="chaos-dup">Duplicate probability: <span class="mono" id="chaos-dup-val">0%</span></label>
-              <input id="chaos-dup" type="range" min="0" max="50" step="5" value="0" />
-            </div>
-            <div class="control-row">
-              <label for="chaos-reorder">Reorder window: <span class="mono" id="chaos-reorder-val">0 ms</span></label>
-              <input id="chaos-reorder" type="range" min="0" max="5000" step="250" value="0" />
-            </div>
-            <div class="control-row">
-              <label for="chaos-drop">Drop probability: <span class="mono" id="chaos-drop-val">0%</span></label>
-              <input id="chaos-drop" type="range" min="0" max="25" step="1" value="0" />
-            </div>
-            <div class="btn-group">
-              <button id="btn-chaos-preset" type="button">30% Dup · 2s Reorder · 5% Drop</button>
-              <button id="btn-partition-20" type="button" class="warn">20s Partition</button>
-              <button id="btn-partition-120" type="button" class="warn">2m Partition</button>
-              <button id="btn-epoch-restart" type="button" class="warn">Epoch Restart</button>
-              <button id="btn-chaos-reset" type="button">Reset Faults</button>
+          <div id="panel-chaos" class="dock-panel" role="tabpanel">
+            <div class="grid-2">
+              <div class="card">
+                <h3>Adversarial Transport Faults</h3>
+                <div class="control-row">
+                  <label for="chaos-dup">Duplicate probability: <span id="chaos-dup-val">0%</span></label>
+                  <input id="chaos-dup" type="range" min="0" max="50" step="5" value="0" />
+                </div>
+                <div class="control-row">
+                  <label for="chaos-reorder">Reorder window: <span id="chaos-reorder-val">0 ms</span></label>
+                  <input id="chaos-reorder" type="range" min="0" max="5000" step="250" value="0" />
+                </div>
+                <div class="control-row">
+                  <label for="chaos-drop">Drop probability: <span id="chaos-drop-val">0%</span></label>
+                  <input id="chaos-drop" type="range" min="0" max="25" step="1" value="0" />
+                </div>
+                <div class="btn-group">
+                  <button id="btn-chaos-preset" type="button">30% Dup · 2s Reorder · 5% Drop</button>
+                  <button id="btn-partition-20" type="button" class="warn">20s Partition</button>
+                  <button id="btn-partition-120" type="button" class="warn">2m Partition</button>
+                  <button id="btn-epoch-restart" type="button" class="warn">Epoch Restart</button>
+                  <button id="btn-chaos-reset" type="button">Reset Faults</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Ingest Ledger &amp; Relay Convergence</h3>
+                <div class="ledger-grid" id="ingest-ledger">
+                  <div class="stat-box">
+                    <span class="stat-label">Ticks Applied</span
+                    ><span class="stat-val" id="stat-ticksApplied">0</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Duplicates</span
+                    ><span class="stat-val" id="stat-ticksDuplicate">0</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Ignored Final</span
+                    ><span class="stat-val" id="stat-ticksIgnoredFinal">0</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Late Dropped</span
+                    ><span class="stat-val" id="stat-ticksLateDropped">0</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Bars Applied</span
+                    ><span class="stat-val" id="stat-barsApplied">0</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Stale Dropped</span
+                    ><span class="stat-val" id="stat-staleDropped">0</span>
+                  </div>
+                  <div class="stat-box">
+                    <span class="stat-label">Invalid Inputs</span
+                    ><span class="stat-val" id="stat-invalidTotal">0</span>
+                  </div>
+                </div>
+                <div class="btn-group">
+                  <button id="btn-check-convergence" type="button" class="active">
+                    Compare chart with server
+                  </button>
+                </div>
+                <p id="convergence-output" class="result-line" data-verdict="unchanged">
+                  Convergence: awaiting closed range check
+                </p>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <h3>Ingest Ledger &amp; Relay Convergence</h3>
-            <div class="ledger-grid" id="ingest-ledger">
-              <div class="stat-box"><span class="stat-label">Ticks Applied</span><span class="stat-val" id="stat-ticksApplied">0</span></div>
-              <div class="stat-box"><span class="stat-label">Duplicates</span><span class="stat-val" id="stat-ticksDuplicate">0</span></div>
-              <div class="stat-box"><span class="stat-label">Ignored Final</span><span class="stat-val" id="stat-ticksIgnoredFinal">0</span></div>
-              <div class="stat-box"><span class="stat-label">Late Dropped</span><span class="stat-val" id="stat-ticksLateDropped">0</span></div>
-              <div class="stat-box"><span class="stat-label">Bars Applied</span><span class="stat-val" id="stat-barsApplied">0</span></div>
-              <div class="stat-box"><span class="stat-label">Stale Dropped</span><span class="stat-val" id="stat-staleDropped">0</span></div>
-              <div class="stat-box"><span class="stat-label">Invalid Inputs</span><span class="stat-val" id="stat-invalidTotal">0</span></div>
+          <div id="panel-leak" class="dock-panel" role="tabpanel" hidden>
+            <div class="card">
+              <h3>Lifecycle Cleanup &amp; Heap Meter</h3>
+              <p class="status-hint">
+                Creates and destroys real chart instances with 500 bars + live ticks + resize, checking canvases
+                and pending scheduler handles.
+              </p>
+              <div class="btn-group">
+                <button id="btn-leak-100" type="button" class="active">Run 100× Mount / Destroy</button>
+                <button id="btn-leak-200" type="button">Run 200× Mount / Destroy</button>
+              </div>
+              <p id="leak-output" class="result-line">Baseline: ready</p>
             </div>
-            <div class="btn-group">
-              <button id="btn-check-convergence" type="button" class="active">Check Convergence vs Relay</button>
+          </div>
+
+          <div id="panel-embeds" class="dock-panel" role="tabpanel" hidden>
+            <div class="embed-links">
+              <a class="embed-link" href="/examples/esm.html" target="_blank" rel="noopener">
+                <strong>ESM Minimal (≤ 10 lines)</strong>
+                <span>Public ES module API integration</span>
+              </a>
+              <a class="embed-link" href="/examples/script-tag.html" target="_blank" rel="noopener">
+                <strong>Vanilla Script Tag</strong>
+                <span>IIFE global TapeBBars bundle</span>
+              </a>
+              <a class="embed-link" href="/examples/iframe.html" target="_blank" rel="noopener">
+                <strong>Iframe Embed (wheel: modifier)</strong>
+                <span>Scrollable host page + Ctrl/Cmd zoom</span>
+              </a>
+              <a class="embed-link" href="/examples/mobile.html" target="_blank" rel="noopener">
+                <strong>Mobile WebView Touch</strong>
+                <span>Vertical page scroll + horizontal pan &amp; pinch</span>
+              </a>
             </div>
-            <p id="convergence-output" class="result-line mono" data-verdict="unchanged">
-              Convergence: awaiting closed range check
-            </p>
           </div>
-        </div>
-      </div>
-
-      <div id="panel-inspector" class="dock-panel" role="tabpanel" hidden>
-        <div class="grid-2">
-          <div class="card">
-            <h3>Crosshair &amp; Provenance</h3>
-            <div id="crosshair-detail" class="result-line mono">Move pointer or long-press chart to inspect OHLC, gap kind, and live-vs-final revisions.</div>
-          </div>
-          <div class="card">
-            <h3>σ Ruler (EWMA λ = 0.94, Completed Bars Through Start)</h3>
-            <div id="ruler-detail" class="result-line mono">Hold Shift + drag across two bars (or 2-finger hold + drag on touch) to measure move in σ units.</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="panel-leak" class="dock-panel" role="tabpanel" hidden>
-        <div class="card">
-          <h3>Lifecycle Cleanup &amp; Heap Meter</h3>
-          <p class="status-hint">Creates and destroys real chart instances with 500 bars + live ticks + resize, checking canvases and pending scheduler handles.</p>
-          <div class="btn-group">
-            <button id="btn-leak-100" type="button" class="active">Run 100× Mount / Destroy</button>
-            <button id="btn-leak-200" type="button">Run 200× Mount / Destroy</button>
-          </div>
-          <p id="leak-output" class="result-line mono">Baseline: ready</p>
-        </div>
-      </div>
-
-      <div id="panel-embeds" class="dock-panel" role="tabpanel" hidden>
-        <div class="embed-links">
-          <a class="embed-link" href="/examples/esm.html" target="_blank" rel="noopener">
-            <strong>ESM Minimal (≤ 10 lines)</strong>
-            <span>Public ES module API integration</span>
-          </a>
-          <a class="embed-link" href="/examples/script-tag.html" target="_blank" rel="noopener">
-            <strong>Vanilla Script Tag</strong>
-            <span>IIFE global TapeBBars bundle</span>
-          </a>
-          <a class="embed-link" href="/examples/iframe.html" target="_blank" rel="noopener">
-            <strong>Iframe Embed (wheel: modifier)</strong>
-            <span>Scrollable host page + Ctrl/Cmd zoom</span>
-          </a>
-          <a class="embed-link" href="/examples/mobile.html" target="_blank" rel="noopener">
-            <strong>Mobile WebView Touch</strong>
-            <span>Vertical page scroll + horizontal pan &amp; pinch</span>
-          </a>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <script type="module" src="/app.js"></script>
-</body>
+        </section>
+      </details>
+    </div>
+    <script type="module" src="/app.js?v=5"></script>
+  </body>
 </html>

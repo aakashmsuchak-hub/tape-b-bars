@@ -372,7 +372,7 @@ export function createFeedDriver(chart: ChartApi, host: FeedDriverHost, deps: Fe
   }
 
   function schedulePostCloseReconcile(target: ActiveSeries, tickTsMs: number): void {
-    if (closed || target.tf === null) return;
+    if (closed || target.tf === null || target.tf.unit==="s") return;
     const tickSec = Math.floor(tickTsMs / 1000);
     const openSec = alignTime(tickSec, target.tf);
     const closeSec = bucketEnd(openSec, target.tf);

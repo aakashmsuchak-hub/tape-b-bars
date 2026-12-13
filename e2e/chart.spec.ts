@@ -10,7 +10,7 @@ test.describe("Tape B Bars browser e2e", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     await page.goto("/");
-    await expect(page.locator("#badge-transport")).toContainText("live", { timeout: 10_000 });
+    await expect(page.locator("#badge-transport")).toContainText(/Connected|Live/, { timeout: 10_000 });
     await expect(page.locator("#badge-source")).toContainText("Simulated");
 
     // Verify both stacked canvases have non-empty pixels
@@ -24,7 +24,7 @@ test.describe("Tape B Bars browser e2e", () => {
       const data = ctx.getImageData(0, 0, Math.min(200, base.width), Math.min(200, base.height)).data;
       let nonBg = 0;
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i] !== 5 || data[i + 1] !== 6 || data[i + 2] !== 10) nonBg++;
+        if (data[i] !== 32 || data[i + 1] !== 41 || data[i + 2] !== 54) nonBg++;
       }
       return nonBg > 20;
     });
@@ -145,7 +145,7 @@ test.describe("Tape B Bars browser e2e", () => {
 
   test("AC-LIVE-01 / AC-SCALE-02: continuous resize storm (100 resizes) produces zero blank frames", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#badge-transport")).toContainText("live", { timeout: 10_000 });
+    await expect(page.locator("#badge-transport")).toContainText(/Connected|Live/, { timeout: 10_000 });
     await page.waitForTimeout(300);
 
     const blankFrames = await page.evaluate(
@@ -190,14 +190,14 @@ test.describe("Tape B Bars browser e2e", () => {
     expect(blankFrames).toBe(0);
   });
 
-  test("AC-BRAND-03: throttled IBM Plex Mono font load produces 0 px axis-width jump", async ({ page }) => {
+  test("AC-BRAND-03: system typography produces 0 px axis-width jump", async ({ page }) => {
     await page.route("**/fonts/*.ttf", async (route) => {
       await new Promise((r) => setTimeout(r, 450));
       await route.continue();
     });
 
     await page.goto("/");
-    await expect(page.locator("#badge-transport")).toContainText("live", { timeout: 10_000 });
+    await expect(page.locator("#badge-transport")).toContainText(/Connected|Live/, { timeout: 10_000 });
     await page.waitForTimeout(100);
 
     const measureAxisLineX = () =>
@@ -213,7 +213,7 @@ test.describe("Tape B Bars browser e2e", () => {
           const r = row[i]!;
           const g = row[i + 1]!;
           const b = row[i + 2]!;
-          if (b - r > 15 && Math.abs(g - r) < 40) {
+          if (b - r > 38 && Math.abs(g - r) < 40) {
             return x;
           }
         }
@@ -233,14 +233,14 @@ test.describe("Tape B Bars browser e2e", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page.locator("#badge-transport")).toContainText("live", { timeout: 10_000 });
+    await expect(page.locator("#badge-transport")).toContainText(/Connected|Live/, { timeout: 10_000 });
 
     // Switch to Replay tab and run fast scripted scenario
     await page.click("#mode-replay");
     await page.click("#btn-replay-fast");
 
     // Initially diverged during withheld minute, then backfilling, then repaired ✓
-    await expect(page.locator("#replay-status-text")).toContainText("backfilling", { timeout: 5_000 });
+    await expect(page.locator("#replay-status-text")).toContainText("Checking the missing minute", { timeout: 5_000 });
     await expect(page.locator("#replay-digest-badge")).toContainText("repaired ✓", { timeout: 10_000 });
 
     // Hover near right side where T+0 revised bar lives and verify live vs final OHLC readout
@@ -250,7 +250,7 @@ test.describe("Tape B Bars browser e2e", () => {
     for (let x = stageBox!.width * 0.78; x <= stageBox!.width * 0.95; x += 6) {
       await page.mouse.move(stageBox!.x + x, stageBox!.y + stageBox!.height * 0.45);
       const txt = (await page.locator("#crosshair-detail").textContent()) ?? "";
-      if (txt.includes("REVISED: live")) {
+      if (txt.includes("Revised close from")) {
         foundRevised = true;
         break;
       }
@@ -265,7 +265,7 @@ test.describe("Tape B Bars browser e2e", () => {
     await page.mouse.move(stageBox!.x + stageBox!.width * 0.65, stageBox!.y + stageBox!.height * 0.5);
     await page.mouse.up();
     await page.keyboard.up("Shift");
-    await expect(page.locator("#ruler-detail")).toContainText("insufficient-data");
+    await expect(page.locator("#ruler-detail")).toContainText("Need 30 earlier returns");
 
     // Shift+drag across completed bars near the right (>= 35 bars precede start) reports numeric σ z-score with NO probability
     await page.keyboard.down("Shift");
@@ -283,7 +283,7 @@ test.describe("Tape B Bars browser e2e", () => {
 
   test("Anchored timeframe 1m -> 5m keeps visible center time within 1 destination slot", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#badge-transport")).toContainText("live", { timeout: 10_000 });
+    await expect(page.locator("#badge-transport")).toContainText(/Connected|Live/, { timeout: 10_000 });
     await page.waitForTimeout(300);
 
     const stageBox = await page.locator("#chart-container").boundingBox();
@@ -292,18 +292,14 @@ test.describe("Tape B Bars browser e2e", () => {
     const cy = stageBox!.y + stageBox!.height * 0.5;
 
     await page.mouse.move(cx, cy);
-    const text1m = (await page.locator("#crosshair-detail").textContent()) ?? "";
-    const match1m = /(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/.exec(text1m);
-    expect(match1m).not.toBeNull();
-    const t1mSec = Date.parse(match1m![1]!.replace(" ", "T") + ":00Z") / 1000;
+    const t1mSec = Date.parse((await page.locator("#crosshair-detail time").getAttribute("datetime"))!)/1000;
+    expect(Number.isFinite(t1mSec)).toBe(true);
 
     await page.click('#tf-group button[data-tf="5m"]');
     await page.waitForTimeout(500);
     await page.mouse.move(cx, cy);
-    const text5m = (await page.locator("#crosshair-detail").textContent()) ?? "";
-    const match5m = /(\d{4}-\d{2}-\d{2} \d{2}:\d{2})/.exec(text5m);
-    expect(match5m).not.toBeNull();
-    const t5mSec = Date.parse(match5m![1]!.replace(" ", "T") + ":00Z") / 1000;
+    const t5mSec = Date.parse((await page.locator("#crosshair-detail time").getAttribute("datetime"))!)/1000;
+    expect(Number.isFinite(t5mSec)).toBe(true);
 
     expect(Math.abs(t5mSec - t1mSec)).toBeLessThanOrEqual(300);
   });
@@ -341,7 +337,7 @@ test.describe("Mobile 360px & Touch Emulation (AC-TOUCH-01)", () => {
     page.on("pageerror", (e) => errors.push(e.message));
 
     await page.goto("/");
-    await expect(page.locator("#badge-transport")).toContainText("live", { timeout: 10_000 });
+    await expect(page.locator("#badge-transport")).toContainText(/Connected|Live/, { timeout: 10_000 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 

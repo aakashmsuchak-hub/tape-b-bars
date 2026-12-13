@@ -1,3 +1,4 @@
+import {forStore,structure} from "./analytics/studies.js";
 /**
  * Headless chart controller implementing `ChartApi` over injected `Host` capabilities (WS4).
  *
@@ -156,6 +157,7 @@ class HeadlessChartImpl implements HeadlessChart {
   #axisHysteresis = new AxisWidthHysteresis(60, 2000);
   #axisSeeded = false;
 
+  #hitFrame: {layout:ReturnType<typeof computeLayout>;timeScale:TimeScale;priceScale:PriceScale;gaps:readonly GapRange[];timeTicks:AxisTick[];priceTicks:AxisTick[];axisWidthChanged:boolean;builtAt:number}|null=null;
   #inspect: InspectState | null = null;
   #crosshair: CrosshairEvent | null = null;
   #ruler: RulerRenderState | null = null;
@@ -423,6 +425,12 @@ class HeadlessChartImpl implements HeadlessChart {
         if (Number.isNaN(firstVisibleClose)) firstVisibleClose = b.c;
         if (b.l < dataMin) dataMin = b.l;
         if (b.h > dataMax) dataMax = b.h;
+        if(this.#options.ma50 || this.#options.ma200){
+          const values=forStore(store);
+          for(const v of [this.#options.ma50?values.ma50[i]:undefined,this.#options.ma200?values.ma200[i]:undefined]){
+            if(v!==undefined && Number.isFinite(v)){dataMin=Math.min(dataMin,v);dataMax=Math.max(dataMax,v);}
+          }
+        }
       }
     }
 
@@ -469,7 +477,7 @@ class HeadlessChartImpl implements HeadlessChart {
     readonly axisWidthChanged: boolean;
   } {
     const theme = this.#theme();
-    const hasVolume = this.#series?.hasVolume ?? false;
+    const hasVolume = this.#options.panel!==undefined ? this.#options.panel!=="none" : (this.#series?.hasVolume ?? false);
     const prevAxisW = this.#axisHysteresis.currentWidth;
 
     const initialLayout = computeLayout(this.#width, this.#height, prevAxisW, hasVolume);
@@ -553,7 +561,11 @@ class HeadlessChartImpl implements HeadlessChart {
     const nowMs = this.#host.clock.now();
     const theme = this.#theme();
     const entry = this.#activeEntry;
-    const { layout, timeScale, priceScale, timeTicks, priceTicks, axisWidthChanged } = this.#buildScalesAndLayout(nowMs, true);
+    // Reuse frame geometry during a hover burst. A clock tick can still advance
+    // missing-slot boundaries and axis-width hysteresis.
+    const cached=!dirtyBase && this.#hitFrame && Math.floor(nowMs/1000)===Math.floor(this.#hitFrame.builtAt/1000)
+      ?this.#hitFrame:null;
+    const { layout, timeScale, priceScale, timeTicks, priceTicks, axisWidthChanged } = cached??this.#buildScalesAndLayout(nowMs, true);
 
     const effectiveDirtyBase =
       dirtyBase ||
@@ -604,7 +616,7 @@ class HeadlessChartImpl implements HeadlessChart {
     const status = this.#computeStatus(nowMs);
     const { from, to } = timeScale.visibleSlots();
     const latestExpectedSlot = this.#latestExpectedSlot(entry, nowMs);
-    const gaps = computeGapRanges(
+    const gaps = cached?.gaps??computeGapRanges(
       entry.store,
       entry.calendar,
       from,
@@ -614,8 +626,21 @@ class HeadlessChartImpl implements HeadlessChart {
       latestExpectedSlot,
     );
 
+    this.#hitFrame={layout,timeScale,priceScale,gaps,timeTicks,priceTicks,axisWidthChanged:false,builtAt:nowMs};
     if (this.#inspect !== null) {
       this.#refreshCrosshairFromInspect(entry, timeScale, priceScale, gaps);
+    }
+
+    let analysis=this.#options;
+    if(analysis.levels && effectiveDirtyBase){
+      const store=entry.store;
+      let end=store.floorIndex(entry.calendar.timeOf(Math.floor(to)));
+      while(end>=0 && bucketEnd(store.at(end)!.t,entry.timeframe)*1000>nowMs)end--;
+      const start=Math.max(0,store.floorIndex(entry.calendar.timeOf(Math.ceil(from))-1)+1,end-119);
+      const marks=structure(store.slice(start,end+1));
+      const kinds=analysis.levelKinds??["support","resistance","trend"];
+      analysis={...analysis,lines:[...marks.filter(m=>kinds.includes(m.kind)),...analysis.lines??[]]};
+      this.#options.onAnalysis?.(marks);
     }
 
     const scene = buildScene({
@@ -629,6 +654,7 @@ class HeadlessChartImpl implements HeadlessChart {
       calendar: entry.calendar,
       timeframe: entry.timeframe,
       priceFormat: entry.series.priceFormat,
+      analysis,
       hasVolume: entry.series.hasVolume,
       timeScale,
       priceScale,
@@ -660,6 +686,13 @@ class HeadlessChartImpl implements HeadlessChart {
 
     const { scene, dirty } = this.#buildFrameScene(reqBase, reqOverlay);
     this.#lastScene = scene;
+    if(dirty.base && this.#options.onReadout){
+      const store=this.#activeEntry?.store, last=store?.last();
+      this.#options.onReadout(last && store ? {
+        price:last.c,previous:store.at(store.length-2)?.c??last.o,time:last.t,
+        bars:store.length,hasVolume:Number.isFinite(last.v),quoteMs:this.#lastQuoteMs,
+      } : null);
+    }
 
     if (notifySubscribers && (reqBase || reqOverlay || dirty.base || dirty.overlay)) {
       for (const cb of [...this.#paintListeners]) {
@@ -972,6 +1005,7 @@ class HeadlessChartImpl implements HeadlessChart {
     const entry = this.#activeEntry;
     const prevLast = entry.store.last()?.t;
     const hadNoBars = entry.store.length === 0;
+    if(entry.store.length<3)this.#allowAutoscaleContract=true;
 
     let bars = page.bars;
     if (bars.length > MAX_BARS_PER_STORE) {
@@ -1074,7 +1108,7 @@ class HeadlessChartImpl implements HeadlessChart {
     const entry = this.#activeEntry;
     const cs = entry.store.applyTicks(ticks);
 
-    if (ticks.some(isValidTick)) {
+    if (cs.touched!==null && ticks.some(isValidTick)) {
       this.#lastQuoteMs = this.#host.clock.now();
     }
 
@@ -1088,6 +1122,7 @@ class HeadlessChartImpl implements HeadlessChart {
       });
     }
 
+    if(cs.appended && entry.store.length<=3)this.#allowAutoscaleContract=true;
     if (cs.appended && this.#viewport.followLive) {
       const lastBar = entry.store.last();
       if (lastBar !== undefined) {
@@ -1229,6 +1264,8 @@ class HeadlessChartImpl implements HeadlessChart {
 
   setOptions(options: ChartOptions): void {
     if (this.#destroyed) return;
+    if(options.tool!==undefined && this.#options.tool!==options.tool)this.clearRuler();
+    if(options.ma50!==undefined||options.ma200!==undefined)this.#allowAutoscaleContract=true;
     const prevMode = this.#viewport.priceMode;
     this.#options = { ...this.#options, ...options };
     if (options.priceMode !== undefined && options.priceMode !== prevMode) {
@@ -1298,9 +1335,10 @@ class HeadlessChartImpl implements HeadlessChart {
 
     if (intent.kind === "hover") {
       const nowMs = this.#host.clock.now();
-      const { layout, timeScale, priceScale } = this.#buildScalesAndLayout(nowMs, false);
+      const cached=this.#dirtyBase?null:this.#hitFrame;
+      const { layout, timeScale, priceScale } = cached??this.#buildScalesAndLayout(nowMs, false);
       const { from, to } = timeScale.visibleSlots();
-      const gaps = computeGapRanges(
+      const gaps = cached?.gaps??computeGapRanges(
         entry.store,
         entry.calendar,
         from,
@@ -1441,7 +1479,7 @@ class HeadlessChartImpl implements HeadlessChart {
       this.#width,
       this.#height,
       this.#axisHysteresis.currentWidth,
-      this.#series?.hasVolume ?? false,
+      this.#options.panel!==undefined ? this.#options.panel!=="none" : (this.#series?.hasVolume ?? false),
     );
   }
 
@@ -1561,6 +1599,7 @@ class HeadlessChartImpl implements HeadlessChart {
 
     this.#stores.clear();
     this.#activeEntry = null;
+    this.#hitFrame=null;
     this.#activeKey = null;
     this.#series = null;
     this.#pending = [];

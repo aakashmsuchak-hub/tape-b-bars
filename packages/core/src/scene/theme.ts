@@ -49,15 +49,14 @@ export interface ThemeFonts {
   readonly editorial: FontSpec;
 }
 
-/** Brand font stacks. IBM Plex Mono is self-hosted (SIL OFL 1.1); the others fall back to system fonts. */
+/** Brand font stacks. Use the same proportional system face at every size. */
 export const FONT_STACKS = {
-  mono: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
   sans: 'Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   editorialSerif: "Baskerville, 'Palatino Linotype', 'Book Antiqua', Georgia, serif",
 } as const;
 
 const fonts: ThemeFonts = {
-  numeric: { family: FONT_STACKS.mono, size: 11, weight: 500 },
+  numeric: { family: FONT_STACKS.sans, size: 12, weight: 500 },
   ui: { family: FONT_STACKS.sans, size: 12, weight: 600 },
   editorial: { family: FONT_STACKS.editorialSerif, size: 15, weight: 400 },
 };
@@ -65,8 +64,8 @@ const fonts: ThemeFonts = {
 /** Tape B Cloud dark ("obsidian"): blue rises, violet falls. */
 export const DARK_THEME: ChartTheme = {
   id: "dark",
-  background: "#05060a",
-  surface: "#0d1019",
+  background: "#202936",
+  surface: "#263241",
   grid: "rgba(166,188,229,0.08)",
   gridStrong: "rgba(166,188,229,0.16)",
   axisLine: "rgba(89,174,255,0.28)",
@@ -75,14 +74,14 @@ export const DARK_THEME: ChartTheme = {
   textFaint: "#6f778a",
   up: "#21b7ff",
   upWick: "#68e6ff",
-  // Brand violet lifted from #6d3bb5 (2.84:1 on #05060a) to clear 3:1 for graphic marks.
-  down: "#7a45d6",
-  downWick: "#b48cff",
+  // Brand violet lifted from #6d3bb5 (2.84:1 on #202936) to clear 3:1 for graphic marks.
+  down: "#9665ef",
+  downWick: "#c9b1fa",
   volumeUp: "rgba(33,183,255,0.38)",
   volumeDown: "rgba(122,69,214,0.42)",
   crosshair: "rgba(104,230,255,0.55)",
   accent: "#68e6ff",
-  accentSecondary: "#8e57ff",
+  accentSecondary: "#65d7b9",
   gapHatch: "rgba(166,173,189,0.35)",
   warning: "#ff8a36",
   revision: "#dfb467",
@@ -92,8 +91,8 @@ export const DARK_THEME: ChartTheme = {
 /** Tape B Cloud light ("paper"). */
 export const LIGHT_THEME: ChartTheme = {
   id: "light",
-  background: "#fff9f0",
-  surface: "#fffdf7",
+  background: "#fbfaf7",
+  surface: "#ffffff",
   grid: "rgba(36,33,38,0.07)",
   gridStrong: "#d8ccba",
   axisLine: "#8c7e6e",
@@ -102,14 +101,14 @@ export const LIGHT_THEME: ChartTheme = {
   textFaint: "#6c6258",
   up: "#1467a8",
   upWick: "#0f5287",
-  // Brand violet lifted from #6d46a5: that pair was indistinguishable under deuteranopia (ΔE 1.5).
+  // Brand violet lifted from #654297: that pair was indistinguishable under deuteranopia (ΔE 1.5).
   down: "#9b6fd6",
-  downWick: "#6d46a5",
+  downWick: "#654297",
   volumeUp: "rgba(20,103,168,0.30)",
   volumeDown: "rgba(155,111,214,0.36)",
   crosshair: "rgba(36,33,38,0.44)",
   accent: "#1467a8",
-  accentSecondary: "#6d46a5",
+  accentSecondary: "#007565",
   gapHatch: "rgba(98,92,85,0.40)",
   warning: "#a64730",
   revision: "#805c29",
