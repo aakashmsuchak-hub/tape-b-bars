@@ -77,6 +77,11 @@ export interface ChartOptions {
   readonly priceMode?: PriceScaleMode;
   /** Integrity overlay (gaps, revisions, staleness). Default true. */
   readonly integrityOverlay?: boolean;
+  /**
+   * Candle width in CSS px when a series starts (default 10, clamped to 2–80). Applies on setSeries; the
+   * user's zoom takes over after that, and timeframe switches keep the current zoom.
+   */
+  readonly barSpacing?: number;
   /** Accessible text summary for screen readers. Aggregates only, never raw series. Default true. */
   readonly a11ySummary?: boolean;
   /**

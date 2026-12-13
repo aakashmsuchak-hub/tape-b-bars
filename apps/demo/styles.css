@@ -102,21 +102,62 @@ header {
   border-bottom: 1px solid var(--rule);
   gap: 3vw;
 }
+/* Tape B Cloud editorial serif (docs/brand.md). Baskerville where the system has it (macOS, iOS);
+   self-hosted Libre Baskerville elsewhere, so the wordmark never falls back to an arbitrary serif. */
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/libre-baskerville-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/libre-baskerville-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/libre-baskerville-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 h1,
 h2 {
-  font:
-    normal 26px Georgia,
-    serif;
-  letter-spacing: -0.04em;
+  font-family: Baskerville, "Libre Baskerville", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 0;
 }
 h1 {
-  gap: 10px;
+  gap: 12px;
 }
-h1 svg {
+.wordmark {
+  align-items: center;
+  line-height: 1;
+  white-space: nowrap;
+}
+.wordmark img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.wordmark__name {
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+/* The B is the brand's: electric blue on Obsidian, the Paper blue on Paper (contrast-safe on light). */
+.wordmark__b {
   color: var(--up);
 }
-h1 svg .fall {
-  stroke: var(--down);
+.wordmark__suffix {
+  color: var(--sub);
+  font-style: italic;
+  margin-left: -4px;
 }
 .end,
 .actions {
@@ -354,8 +395,9 @@ a {
   h1 {
     font-size: 22px;
   }
-  h1 svg {
-    width: 22px;
+  .wordmark img {
+    width: 30px;
+    height: 30px;
   }
   nav {
     order: 3;

@@ -25,7 +25,7 @@ test("Obsidian and Paper share exact colours between the interface and painted c
         colors.add((pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!);
       }
       const palette = [
-        hex(style("h1 svg").color), hex(style("h1 .fall").stroke),
+        hex(style(".wordmark__b").color), style("html").getPropertyValue("--down").trim().toUpperCase(),
         hex(style("html").backgroundColor), hex(style("#options").backgroundColor),
       ];
       return palette.map(color => colors.has(parseInt(color.slice(1), 16)) ? color : "missing from chart");

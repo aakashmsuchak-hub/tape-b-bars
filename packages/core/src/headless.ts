@@ -865,6 +865,7 @@ class HeadlessChartImpl implements HeadlessChart {
     const anchorSlot = lastBar !== undefined ? entry.calendar.slotOf(lastBar.t) : nowSlot;
     this.#viewport = createInitialViewport(anchorSlot, {
       priceMode: this.#options.priceMode ?? this.#viewport.priceMode,
+      ...(this.#options.barSpacing !== undefined ? { barSpacing: this.#options.barSpacing } : {}),
     });
     this.#fitConeWhitespace();
 

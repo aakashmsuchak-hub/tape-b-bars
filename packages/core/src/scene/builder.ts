@@ -13,7 +13,7 @@ import { drawLiveCone, drawRulerCone } from "./cone.js";
  *   - Candle wicks receive exact CSS-px slot centers `timeScale.slotToX(slot)` in `candles.x`,
  *     so the host painter snaps each wick center cleanly to its nearest device pixel column
  *     (`Math.round(x * dpr) + 0.5` in device space) without double-rounding distortion.
- *   - Candle body widths use `computeCandleBodyWidth(barSpacing)` = `clamp(floor(barSpacing * 0.72), 1, 28)`.
+ *   - Candle body widths use `computeCandleBodyWidth(barSpacing)` = `clamp(floor(barSpacing * 0.78), 1, 28)`.
  *
  * Layer separation & viewport-bounded work (AC-HYG-02, AC-PERF-02):
  *   - Clean layers are reused by reference from `previousScene` when dimensions match.
@@ -76,7 +76,7 @@ export interface SceneBuildInput {
 
 const MIN_BODY_WIDTH = 1;
 const MAX_BODY_WIDTH = 28;
-const BODY_WIDTH_FRAC = 0.72;
+const BODY_WIDTH_FRAC = 0.78;
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;

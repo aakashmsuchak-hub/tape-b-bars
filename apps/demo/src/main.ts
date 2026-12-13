@@ -294,6 +294,8 @@ function initDemo(): void {
     candleStyle: "solid",
     wheel: "zoom",
     touchScroll: "vertical",
+    // Larger candles than the library default on laptops and desktops; phones keep more history in view.
+    barSpacing: window.innerWidth < 600 ? 10 : 14,
     integrityOverlay: false,
     panel,
     onReadout: readout,
