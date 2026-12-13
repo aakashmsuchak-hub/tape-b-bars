@@ -1,0 +1,14 @@
+name: tape_b_bars_core
+description: >-
+  Pure-Dart port of @tape-b-bars/core: data reconciliation, session calendars, scales, viewport
+  reducer, volatility analytics and display-list scene building. No Flutter dependency; verified
+  against the same JSON conformance fixtures as the TypeScript core.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^5.0.0

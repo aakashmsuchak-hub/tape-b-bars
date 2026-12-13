@@ -30,7 +30,7 @@ Tape B Bars marks price levels on a live chart and shows the candles behind each
 | [09 · Acceptance criteria](docs/09-acceptance-criteria.md) | Every criterion mapped to the judging rubric, with status |
 | [10 · Open questions](docs/10-open-questions.md) | Assumptions, dependencies, unresolved items, decision log |
 | [Brand](docs/brand.md) | Tape B Cloud palette and typography, validated for contrast and colour vision |
-| [ADRs](docs/adr/) · [Porting to Flutter](docs/porting-flutter.md) | Decisions with rejected alternatives |
+| [ADRs](docs/adr/) · [Flutter port](docs/porting-flutter.md) (shipped in `flutter/`, verified by the shared fixtures) | Decisions with rejected alternatives |
 
 ## Layout
 
