@@ -56,6 +56,7 @@ export type Primitive =
       readonly down: Color;
       readonly wickUp: Color;
       readonly wickDown: Color;
+      readonly hollowUp?: boolean;
     }
   /** Diagonal hatch for gaps and other integrity markers. */
   | { readonly op: "hatch"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly stroke: Color; readonly spacing: number }

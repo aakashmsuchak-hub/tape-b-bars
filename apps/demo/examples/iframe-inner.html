@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tape B Bars · Embedded Chart</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    #chart { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="chart"></div>
+  <script type="module">
+    import { createChart } from "/lib/tape-b-bars.esm.js";
+    const chart = createChart(document.getElementById("chart"), { wheel: "modifier", touchScroll: "vertical" });
+    const key = chart.setSeries({ symbol: "BTC/USD", timeframe: "1m", priceFormat: { precision: 2, minMove: 0.01 }, session: "24x7", hasVolume: false });
+    const t0 = 1797148800;
+    const bars = Array.from({ length: 50 }, (_, i) => {
+      const o = 94150 + Math.sin(i * 0.3) * 65;
+      const c = o + Math.cos(i * 0.45) * 35;
+      return { t: t0 + i * 60, o, h: Math.max(o, c) + 18, l: Math.min(o, c) - 16, c, v: Number.NaN };
+    });
+    chart.replaceHistory(key, bars);
+  </script>
+</body>
+</html>

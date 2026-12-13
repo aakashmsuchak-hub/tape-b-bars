@@ -9,13 +9,21 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/canvas/tsconfig.json",
+    "typecheck": "tsc -p packages/core/tsconfig.json && tsc -p packages/canvas/tsconfig.json && tsc -p apps/relay/tsconfig.json && tsc -p apps/demo/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "check:purity": "node scripts/check-core-purity.mjs",
-    "check": "npm run typecheck && npm run check:purity && npm test"
+    "check:demo": "node scripts/check-demo-hygiene.mjs",
+    "check": "npm run typecheck && npm run check:purity && npm test",
+    "build": "node scripts/build.mjs",
+    "bench": "node bench/run.mjs",
+    "test:e2e": "playwright test --trace off",
+    "start": "npm run build && node apps/relay/dist/index.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.27.0",
     "fast-check": "^4.4.0",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"

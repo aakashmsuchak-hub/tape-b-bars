@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tape B Bars · Vanilla Script Tag Example</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding: 20px; }
+    #chart { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <h1 class="serif">Tape B Bars · Vanilla Script Tag (TapeBBars global)</h1>
+  <div id="chart"></div>
+  <script src="/lib/tape-b-bars.iife.js"></script>
+  <script>
+    const chart = TapeBBars.createChart(document.getElementById("chart"), { theme: "light", candleStyle: "hollow-up", wheel: "zoom" });
+    const key = chart.setSeries({ symbol: "ETH/USD", timeframe: "1m", priceFormat: { precision: 2, minMove: 0.01 }, session: "24x7", hasVolume: false });
+    const t0 = 1797148800;
+    const bars = Array.from({ length: 45 }, (_, i) => {
+      const o = 3420 + Math.sin(i * 0.35) * 18;
+      const c = o + Math.cos(i * 0.5) * 14;
+      return { t: t0 + i * 60, o, h: Math.max(o, c) + 8, l: Math.min(o, c) - 7, c, v: Number.NaN };
+    });
+    chart.replaceHistory(key, bars);
+  </script>
+</body>
+</html>

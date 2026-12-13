@@ -12,3 +12,6 @@ playwright-report/
 # Hackathon AI transcripts: uploaded separately, never committed
 ai-transcripts/
 ai-transcripts.zip
+.cache/
+bench/results/
+

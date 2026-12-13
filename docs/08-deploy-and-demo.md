@@ -51,18 +51,16 @@ If a credential lands somewhere it should not (a commit, a log, a screenshot), r
 
 `esbuild` only: an ESM bundle and an IIFE bundle (`TapeBBars` global) for the library, and a single bundle for the demo. `tsc --noEmit` for types. No Vite, no Babel, no framework. Build in under 1 s.
 
-## Demo script (target 3 minutes; WS9 refines it)
+## Demo script (target 2 minutes)
 
 | t | Beat | What judges see | Criterion |
 |---|---|---|---|
-| 0:00 | "Our own engine, about 40 KB, zero dependencies." | BTC/USD 1m live from Twelve Data; badge reads **Live** | Live feed |
-| 0:15 | Feel | Wheel zoom anchored under the cursor, fling, axis-drag scale, crosshair readout; timeframe 1m → 5m keeps the place, with a span highlight | Scales, UX |
-| 0:40 | **Integrity first (flagship).** Switch to the labelled *Replay* tab: the scripted scenario withholds one minute and delays its backfill | A hatched "missing" slot → "backfilling" → repaired; one bar gets a revision mark, and hovering it shows live-built vs final OHLC; digest reads **repaired ✓** | Edge cases, missing intervals, D1 |
-| 1:05 | Back to the live tab: chaos console, duplicates 30%, reorder 2 s, kill the socket | Candles do not change; badge shows transport and quote freshness separately; ledger counts duplicates and stale responses | Reconnects, duplicates, out-of-order |
-| 1:30 | **σ ruler** on a recent leg | "+0.9% · 14 bars · 2.7σ", σ as of the start point; the cone only if it shipped | D2 |
-| 1:55 | **Leak meter**: create and destroy ×100 | Listeners, timers, frames and canvases return to 0; heap flat | Cleanup |
-| 2:15 | Phone, or emulated device | Pinch, long-press crosshair, page still scrolls vertically | Mobile |
-| 2:30 | Architecture slide (one diagram) and headless test running in Node | The same display list without a browser | Portability |
-| 2:50 | "What we left out and why" | Three lines from the research doc | Decision-making |
+| 0:00 | "Our own engine, 32 KB min+gzip, zero runtime dependencies." | BTC/USD 1m live (with ETH/USD selectable); honest transport, quote freshness, and source badges | Live feed, brand |
+| 0:12 | Feel & anchored switch | Cursor-anchored wheel zoom, fling, axis-drag scale, crosshair ▲/▼ OHLC; switch 1m → 5m preserving anchor slot | Scales, UX, D3 |
+| 0:30 | **Integrity first (flagship).** Switch to labelled *Replay* tab and trigger scripted 1m gap | Hatched `missing` minute → `backfilling` (8 s delay) → `repaired`; `REVISED` bar shows live-built vs final OHLC on hover; digest switches `diverged ✗` → `repaired ✓` | Edge cases, missing intervals, D1 |
+| 0:55 | Back to *Live* tab: inject chaos (30% dup, 2 s reorder, 5% drop, partition) | Candles converge; Ingest Ledger counts duplicates/stale drops; transport & quote freshness remain independent | Reconnects, duplicates, out-of-order |
+| 1:15 | **σ ruler** (Shift+drag across ≥30 completed bars) | Change, %, bar count, gap count, and z-score with σ from completed bars through the start only (no probability) | D2 |
+| 1:30 | **Leak meter** (100× / 200× mount & destroy) + **360 px mobile touch** | Canvases, listeners, scheduler handles, and post-destroy rAFs return to 0; pinch, long-press, vertical page scroll | Cleanup, mobile |
+| 1:50 | Architecture & deliberate cuts | Pure-TS core headless scene snapshot + deferred columnar/cone/non-crypto calendar cuts | Portability, judgment |
 
-**Before going on:** check the relay health and badge (Live, not Simulated); have BTC/USD and ETH/USD ready (only crypto trades on weekends); keep a screen recording of a clean run as backup; keep keys off screen.
+**Before going on:** check relay `/healthz` and source badge (**Data from Twelve Data** with server `TWELVE_DATA_API_KEY`, or **Simulated** when running offline); keep BTC/USD and ETH/USD ready (only crypto trades on weekends); keep a clean backup screen recording; keep keys off screen.

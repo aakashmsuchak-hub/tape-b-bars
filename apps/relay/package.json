@@ -1,0 +1,18 @@
+{
+  "name": "@tape-b-bars/relay",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Twelve Data custody relay, protocol v1 server, replay ring, and static demo server.",
+  "type": "module",
+  "scripts": {
+    "start": "node dist/index.mjs"
+  },
+  "dependencies": {
+    "@tape-b-bars/core": "0.0.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.18.0"
+  }
+}

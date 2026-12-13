@@ -1,0 +1,84 @@
+[
+  {
+    "event": "subscribe-status",
+    "status": "ok",
+    "success": [
+      {
+        "symbol": "BTC/USD",
+        "exchange": "Coinbase Pro",
+        "type": "Digital Currency"
+      },
+      {
+        "symbol": "AAPL",
+        "exchange": "NASDAQ",
+        "type": "Common Stock"
+      }
+    ]
+  },
+  {
+    "event": "price",
+    "symbol": "BTC/USD",
+    "currency_base": "Bitcoin",
+    "currency_quote": "US Dollar",
+    "exchange": "Coinbase Pro",
+    "type": "Digital Currency",
+    "timestamp": 1797150901,
+    "price": 94316.25
+  },
+  {
+    "event": "price",
+    "symbol": "ETH/USD",
+    "currency_base": "Ethereum",
+    "currency_quote": "US Dollar",
+    "exchange": "Coinbase Pro",
+    "type": "Digital Currency",
+    "timestamp": 1797150902,
+    "price": 3421.85
+  },
+  {
+    "event": "price",
+    "symbol": "EUR/USD",
+    "currency_base": "Euro",
+    "currency_quote": "US Dollar",
+    "exchange": "FOREX",
+    "type": "Physical Currency",
+    "timestamp": 1797150903,
+    "price": 1.08432
+  },
+  {
+    "event": "price",
+    "symbol": "AAPL",
+    "exchange": "NASDAQ",
+    "type": "Common Stock",
+    "timestamp": 1797001201,
+    "price": 246.82,
+    "day_volume": 1200000
+  },
+  {
+    "event": "price",
+    "symbol": "AAPL",
+    "exchange": "NASDAQ",
+    "type": "Common Stock",
+    "timestamp": 1797001202,
+    "price": 246.88,
+    "day_volume": 1200450
+  },
+  {
+    "event": "price",
+    "symbol": "AAPL",
+    "exchange": "NASDAQ",
+    "type": "Common Stock",
+    "timestamp": 1797001203,
+    "price": 246.86,
+    "day_volume": 1200450
+  },
+  {
+    "event": "price",
+    "symbol": "AAPL",
+    "exchange": "NASDAQ",
+    "type": "Common Stock",
+    "timestamp": 1797087601,
+    "price": 247.10,
+    "day_volume": 1500
+  }
+]

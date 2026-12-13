@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tape B Bars · Mobile WebView Example</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding: 14px; }
+    .spacer { height: 650px; padding: 14px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); margin: 12px 0; }
+    #chart { width: 100%; height: 320px; border: 1px solid var(--line); border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <h1 class="serif">Tape B Bars · Mobile WebView (<code>touchScroll: "vertical"</code>)</h1>
+  <p>Vertical swipes scroll the page; horizontal drag pans, two-finger pinch zooms, and 350 ms long-press inspects.</p>
+  <div id="chart"></div>
+  <p id="touch-readout" class="mono">Crosshair: ready</p>
+  <div class="spacer">Scrollable mobile content below chart.</div>
+  <div class="spacer">End of mobile WebView test page.</div>
+  <script type="module">
+    import { createChart } from "/lib/tape-b-bars.esm.js";
+    const chart = createChart(document.getElementById("chart"), { touchScroll: "vertical", wheel: "modifier" });
+    const readout = document.getElementById("touch-readout");
+    chart.on("crosshair", (ev) => {
+      if (ev.time && ev.bar) {
+        readout.textContent = `Crosshair: ${ev.time} C=${ev.bar.c}`;
+      }
+    });
+    const key = chart.setSeries({ symbol: "BTC/USD", timeframe: "1m", priceFormat: { precision: 2, minMove: 0.01 }, session: "24x7", hasVolume: false });
+    const t0 = 1797148800;
+    const bars = Array.from({ length: 45 }, (_, i) => {
+      const o = 94200 + Math.sin(i * 0.35) * 55;
+      const c = o + Math.cos(i * 0.45) * 32;
+      return { t: t0 + i * 60, o, h: Math.max(o, c) + 15, l: Math.min(o, c) - 15, c, v: Number.NaN };
+    });
+    chart.replaceHistory(key, bars);
+  </script>
+</body>
+</html>

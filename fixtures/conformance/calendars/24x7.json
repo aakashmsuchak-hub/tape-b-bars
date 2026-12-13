@@ -1,0 +1,78 @@
+{
+  "name": "24x7",
+  "description": "Conformance vectors for Calendar24x7 across fixed-width, weekly, and monthly timeframes, including negative timestamps, leap days, and mid-bucket instants.",
+  "cases": [
+    {
+      "session": "24x7",
+      "timeframe": "5m",
+      "checks": [
+        { "op": "slotOf", "t": 0, "expect": 0 },
+        { "op": "timeOf", "slot": 0, "expect": 0 },
+        { "op": "slotOf", "t": -300, "expect": -1 },
+        { "op": "timeOf", "slot": -1, "expect": -300 },
+        { "op": "slotOf", "t": 1797150900, "expect": 5990503 },
+        { "op": "timeOf", "slot": 5990503, "expect": 1797150900 },
+        { "op": "slotAtOrAfter", "tSec": 1797151032, "expect": 5990503 },
+        { "op": "isSessionBreak", "slot": 5990503, "expect": false }
+      ]
+    },
+    {
+      "session": "24x7",
+      "timeframe": "1h",
+      "checks": [
+        { "op": "slotOf", "t": 1709208000, "expect": 474780 },
+        { "op": "timeOf", "slot": 474780, "expect": 1709208000 },
+        { "op": "slotOf", "t": 1772946000, "expect": 492485 },
+        { "op": "slotOf", "t": 1772956800, "expect": 492488 },
+        { "op": "isSessionBreak", "slot": 492485, "expect": false }
+      ]
+    },
+    {
+      "session": "24x7",
+      "timeframe": "1d",
+      "checks": [
+        { "op": "slotOf", "t": 1796083200, "expect": 20788 },
+        { "op": "timeOf", "slot": 20788, "expect": 1796083200 },
+        { "op": "slotOf", "t": 1798761600, "expect": 20819 },
+        { "op": "timeOf", "slot": 20819, "expect": 1798761600 }
+      ]
+    },
+    {
+      "session": "24x7",
+      "timeframe": "1w",
+      "checks": [
+        { "op": "slotOf", "t": -259200, "expect": 0 },
+        { "op": "timeOf", "slot": 0, "expect": -259200 },
+        { "op": "slotOf", "t": 345600, "expect": 1 },
+        { "op": "timeOf", "slot": 1, "expect": 345600 },
+        { "op": "slotOf", "t": 1796601600, "expect": 2971 },
+        { "op": "slotAtOrAfter", "tSec": 1797151032, "expect": 2971 },
+        { "op": "slotOf", "t": 1797206400, "expect": 2972 },
+        { "op": "timeOf", "slot": 2972, "expect": 1797206400 },
+        { "op": "isSessionBreak", "slot": 2971, "expect": false }
+      ]
+    },
+    {
+      "session": "24x7",
+      "timeframe": "1M",
+      "checks": [
+        { "op": "slotOf", "t": 0, "expect": 0 },
+        { "op": "timeOf", "slot": 0, "expect": 0 },
+        { "op": "slotOf", "t": 1796083200, "expect": 683 },
+        { "op": "timeOf", "slot": 683, "expect": 1796083200 },
+        { "op": "slotOf", "t": 1798761600, "expect": 684 },
+        { "op": "timeOf", "slot": 684, "expect": 1798761600 }
+      ]
+    },
+    {
+      "session": "24x7",
+      "timeframe": "3M",
+      "checks": [
+        { "op": "slotOf", "t": -7948800, "expect": -1 },
+        { "op": "timeOf", "slot": -1, "expect": -7948800 },
+        { "op": "slotOf", "t": 1782864000, "expect": 226 },
+        { "op": "timeOf", "slot": 226, "expect": 1782864000 }
+      ]
+    }
+  ]
+}

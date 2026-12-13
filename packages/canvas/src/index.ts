@@ -1,32 +1,61 @@
 /**
- * @tape-b-bars/canvas: the browser host. Owns everything platform-specific and
- * nothing else:
- *   - two stacked <canvas> surfaces (base, overlay) sized for devicePixelRatio
- *   - a display-list painter (core Scene -> Canvas2D calls)
- *   - input adapters (pointer, wheel, touch, keyboard -> core Intents)
- *   - a counting Scheduler (rAF + timers) so destroy() is provably complete
- *   - ResizeObserver, Intl-backed TimeZoneResolver, cached TextMeasurer
- *
- * Implementation is WS5. This file fixes the entry point's signature so the
- * demo (WS9) and test harness (WS10) can be written against it now.
+ * @tape-b-bars/canvas: the browser host for Tape B Bars.
  */
-import type { ChartApi, ChartOptions } from "@tape-b-bars/core";
+export { createChart } from "./createChart.js";
+export { connectFeed, connectChaosFeed } from "./connectFeed.js";
+import { getTestingPendingHandles } from "./host.js";
 
-export type { ChartApi, ChartOptions } from "@tape-b-bars/core";
+export const __testing = {
+  pendingHandles: getTestingPendingHandles,
+} as const;
 
-export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`${what} is not implemented yet (see docs/06-workstreams.md).`);
-    this.name = "NotImplementedError";
-  }
-}
+export type {
+  Bar,
+  BarAuthority,
+  BarCell,
+  BarFlags,
+  BarUpdate,
+  ChartApi,
+  ChartDigest,
+  ChartEvents,
+  ChartOptions,
+  ChaosConfig,
+  ChaosController,
+  ChaosMetrics,
+  ConnectFeedOptions,
+  CrosshairEvent,
+  FeedConnection,
+  FeedState,
+  GapKind,
+  GapRange,
+  HistoryPage,
+  IngestStats,
+  MeasureStatus,
+  MoveMeasurement,
+  NeedDataEvent,
+  PriceFormat,
+  PriceScaleMode,
+  QuoteFreshness,
+  RevisionDetail,
+  SeriesDescriptor,
+  SeriesKey,
+  StatusEvent,
+  ThemeName,
+  Tick,
+  Unsubscribe,
+  ViewportEvent,
+  VolatilityEstimate,
+} from "@tape-b-bars/core";
 
-/**
- * Create a chart inside `container`. The container's size drives the chart;
- * the chart never sets the container's size (no layout feedback loops).
- */
-export function createChart(container: HTMLElement, options: ChartOptions = {}): ChartApi {
-  void container;
-  void options;
-  throw new NotImplementedError("createChart (WS5)");
-}
+export {
+  alignTime,
+  BarFlag,
+  bucketEnd,
+  bucketsBetween,
+  DARK_THEME,
+  FONT_STACKS,
+  formatTimeframe,
+  LIGHT_THEME,
+  parseTimeframe,
+  THEMES,
+} from "@tape-b-bars/core";
