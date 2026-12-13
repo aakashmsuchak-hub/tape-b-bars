@@ -6,7 +6,7 @@ export type WireBar = [number, number, number, number, number, number | null];
 
 export const toBar = ([t, o, h, l, c, v]: WireBar): Bar => ({ t, o, h, l, c, v: v === null ? Number.NaN : v });
 
-export const FLAG_NAMES = ["FINAL", "SNAPSHOT", "TICKS", "REVISED"] as const;
+export const FLAG_NAMES = ["FINAL", "SNAPSHOT", "TICKS", "REVISED", "CONFLICT"] as const;
 
 export function flagNames(flags: number): string[] {
   return FLAG_NAMES.filter((n) => (flags & BarFlag[n]) !== 0);
@@ -19,7 +19,7 @@ export function cellToWire(c: BarCell): unknown[] {
 export interface FixtureStep {
   setHistory?: WireBar[];
   ticks?: Tick[];
-  bars?: { bar: WireBar; authority: "final" | "snapshot"; asOf?: number }[];
+  bars?: { bar: WireBar; authority: "final" | "snapshot"; asOf?: number; cutoff?: number }[];
 }
 
 export interface Fixture {
@@ -39,9 +39,10 @@ export function loadFixtures(dir: string): Fixture[] {
 }
 
 export function toUpdates(bars: NonNullable<FixtureStep["bars"]>): BarUpdate[] {
-  return bars.map((b) =>
-    b.authority === "snapshot"
-      ? { bar: toBar(b.bar), authority: "snapshot", asOf: b.asOf as number }
-      : { bar: toBar(b.bar), authority: "final" },
-  );
+  return bars.map((b) => ({
+    bar: toBar(b.bar),
+    authority: b.authority,
+    ...(b.asOf !== undefined ? { asOf: b.asOf } : {}),
+    ...(b.cutoff !== undefined ? { cutoff: b.cutoff } : {}),
+  }));
 }

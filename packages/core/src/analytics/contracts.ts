@@ -30,34 +30,61 @@ export interface VolatilityOptions {
   readonly minSamples: number;
 }
 
-/** σ ruler: measure from slot A to slot B. */
+/** Why a measurement has no σ figure. A missing number is always explained, never shown as 0. */
+export type MeasureStatus =
+  | "ok"
+  /** Fewer than minSamples completed returns before the start point. */
+  | "insufficient-data"
+  /** σ is zero (flat series): a z-score would be infinite. */
+  | "zero-volatility"
+  /** Start and end are the same slot. */
+  | "same-slot";
+
+/**
+ * σ ruler: measure from slot A to slot B, close to close. Answers "was this move unusual given what was
+ * known at A?". σ uses COMPLETED bars up to and including A only (never the forming bar, never anything
+ * after A), so the move cannot inflate its own yardstick. No probability is reported: a move chosen
+ * after the fact is a selected sample, and a tail probability for it would not be calibrated.
+ */
 export interface MoveMeasurement {
+  readonly status: MeasureStatus;
   readonly fromSlot: number;
   readonly toSlot: number;
   readonly fromPrice: number;
   readonly toPrice: number;
+  /** Slots between A and B (toSlot - fromSlot), including empty ones. */
   readonly bars: number;
+  /** Expected slots in (A, B] with no bar. Disclosed next to the result; σ√bars still uses slot count. */
+  readonly gapSlots: number;
   readonly change: number;
   readonly changePct: number;
   readonly logReturn: number;
-  /** σ as of fromSlot, so the yardstick is not contaminated by the move being measured. */
+  /** σ per bar as of fromSlot; NaN unless status is "ok". */
   readonly sigmaPerBar: number;
-  /** logReturn / (σ · √bars). The headline number: "this was a 2.4σ move". */
+  /** logReturn / (σ · √bars): "a 2.4σ move". NaN unless status is "ok". */
   readonly zScore: number;
-  /** Two-sided probability of a move at least this large under a driftless normal model. Labelled as a model output. */
-  readonly tailProbability: number;
 }
 
-/** Expected-move cone: bands at ±kσ√n for n future slots from the anchor. */
+/** Expected-move cone: bands at ±kσ√n for n future slots from a PINNED origin. */
 export interface ConeBand {
   readonly k: number;
-  /** Interleaved [slot, upperPrice, lowerPrice] for n = 1..horizon. */
+  /** Interleaved [slot, upperPrice, lowerPrice] for n = 1..horizon. Lognormal: P·e^{±kσ√n}. */
   readonly points: Float64Array;
 }
 
+/**
+ * Conditional feature (ships only if time and review allow). The origin is pinned when the user places
+ * the cone (or at the close of the bar it was placed on) and does not move with new ticks. That is what
+ * lets later prices visibly breach or respect the original forecast. σ is from completed bars through
+ * the origin. Future slots come from the session calendar, so no cone is drawn over closed markets.
+ */
 export interface ExpectedMoveCone {
-  readonly anchorSlot: number;
-  readonly anchorPrice: number;
+  readonly originSlot: number;
+  readonly originPrice: number;
+  /** Unix ms when the cone was pinned. */
+  readonly pinnedAt: number;
   readonly sigmaPerBar: number;
   readonly bands: readonly ConeBand[];
+  /** First slot after the origin where a completed close fell outside the outermost band, if any. */
+  readonly firstBreachSlot: number | null;
 }

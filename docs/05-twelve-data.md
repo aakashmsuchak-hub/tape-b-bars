@@ -23,8 +23,8 @@ Interval map: `1m→1min, 5m→5min, 15m→15min, 30m→30min, 1h→1h, 2h→2h,
 
 - `timestamp` (s) → `ts = timestamp * 1000`. `seq` is assigned per symbol in arrival order. `epoch` is a random id at relay start.
 - **Volume.** Twelve Data sends no volume for crypto and forex, so `size` is omitted and REST `v` is null. For equities, `day_volume` is cumulative: the relay emits `size = max(0, day_volume − previous day_volume)` per symbol and resets at session start. Cumulative-to-delta happens in one place with ordered input (the upstream socket), so the client's additive merge stays correct. Open: verify `day_volume` cadence (Q3).
-- **REST bars.** Parse the `datetime` string as UTC (we requested UTC). Convert numbers from strings. Mark the newest bar `snapshot` (asOf = response time) if its bucket is still open, and all others `final`.
-- **Coverage.** `[first returned t, last returned t]`, extended to the requested range only when `outputsize` was not exhausted.
+- **REST bars.** Parse the `datetime` string as UTC (we requested UTC). Convert numbers from strings. Send `asOf` = response time and `absentMeans: "unknown"` (Twelve Data does not guarantee that a missing row means no trades). Do **not** classify bars: the client decides final vs snapshot from `asOf` and bucket end, and uses a 5 s cutoff slack because Twelve Data states no cutoff.
+- **Coverage.** The requested `[from, to]`, clipped to what the response could answer: if `outputsize` was exhausted, coverage starts at the first returned bar.
 - **Market status.** The relay emits `status: market_closed` from the session calendar, so a closed market is never shown as "stale".
 
 ## Credit and failure policy

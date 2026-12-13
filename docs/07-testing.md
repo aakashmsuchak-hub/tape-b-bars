@@ -15,7 +15,7 @@ Testing follows the layers. Most of the correctness lives in core, so most tests
 
 ## 1. The oracle pattern (already in place)
 
-`ReferenceSeriesStore` is a deliberately naive implementation of the merge spec. Production stores are registered next to it in `IMPLEMENTATIONS`, and every conformance and property test runs against all of them. A Dart port runs the same JSON fixtures.
+The spec function `resolveBucket` is the oracle. Property tests group a random input set by bucket and resolve it directly, with no store code involved, then require every store's output to equal it under any permutation, duplication and batching. `ReferenceSeriesStore` (simple, and the store M1 ships on) and any production store are registered in `IMPLEMENTATIONS`. A production store must also be compared with the reference store **on identical streams with real retention limits**, since the horizon rule is the one deliberately order-dependent rule. A Dart port runs the same JSON fixtures.
 
 The suite has been mutation-checked: making the close depend on arrival order fails three fixtures and the convergence property.
 
@@ -37,7 +37,9 @@ baseline = { listeners: CDP DOMDebugger.getEventListeners(window, document, cont
              scheduler: TapeBBars.__testing.pendingHandles(),   // test build only
              canvases: document.querySelectorAll("canvas").length,
              heap: CDP HeapProfiler.collectGarbage + Runtime.getHeapUsage }
-repeat 200: chart = createChart(el); setHistory(10k bars); push 100 ticks; hover; resize; destroy()
+repeat 200: chart = createChart(el); key = setSeries(..); replaceHistory(key, 5k bars); push 100 ticks;
+            connectFeed(chart, ..) with a fetch in flight; hover; pinch; resize; destroy()
+assert the socket is closed and in-flight fetches were aborted (feed owns them; chart destroy triggers close)
 assert listeners, scheduler, canvases == baseline; heap - baseline < 1 MB
 assert no rAF fires in the 500 ms after the last destroy (patched rAF counter)
 ```
@@ -57,7 +59,14 @@ The chaos transport (WS6) sits between the socket and the chart:
 | Burst | Replay at up to 200 msg/s |
 | Relay restart | New epoch; client must discard resume state |
 
-**Convergence check.** After the faults stop and resync completes, hash every *final* bar in the visible range on both sides: `fnv1a(t, o, h, l, c, v)`. They must match. The demo shows this as a "converged ✓" badge, which makes the merge guarantees visible to judges.
+**Convergence check, through the public API.** After the faults stop and resync completes, compare `chart.digest(key, from, to)` with the relay's digest of the same closed range. Both report expected slots, bars, missing slots, revised and conflict counts, and a hash over (t, o, h, l, c, v, **flags**). Three outcomes are distinguished on screen:
+- **unchanged**: nothing needed repair;
+- **repaired ✓**: gaps or revisions were fixed and the digests now match;
+- **diverged ✗**: with the mismatching counts.
+
+Hashing flags and counting missing slots means a range that "converged" by losing a bar or a revision marker cannot pass.
+
+**Deterministic gap scenario (the demo's centrepiece).** Random chaos can recover without ever showing a missing candle: a 20 s outage on 1m bars is covered by the 180 s replay ring. The labelled **scripted replay** instead withholds one whole minute of ticks, delays its backfill by 8 s, and injects a final bar that disagrees with the live-built one. Every run shows the same sequence: the gap appears, turns pending, is repaired, and the revised bar shows live vs final on hover. It runs on a recorded series, clearly labelled *Replay*. Genuinely live data stays on a separate tab.
 
 ## 6. What we do not test, and why
 

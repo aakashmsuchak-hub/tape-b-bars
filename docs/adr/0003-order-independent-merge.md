@@ -18,6 +18,17 @@ A bucket's bar is a pure function of the *set* of final bars, snapshots and dedu
 ## Amendment
 The first draft ignored ticks for buckets that already had a final bar. Property testing showed that this made `REVISED` depend on arrival order (a tick before the final counted; after, it did not). Ticks for final buckets are now recorded for provenance but cannot change OHLC.
 
+## Amendment 2 (independent review, same day)
+The review reproduced four defects in the reference store and two weaknesses in the rules. All were accepted and fixed:
+- **Compaction erased REVISED on replay.** It froze the resolved final instead of the provisional state. It now folds the provisional state.
+- **The horizon applied only after tick ingestion.** One horizon rule now covers every path, and late ticks are reported for repair.
+- **Volume depended on summation order.** It is now summed in canonical tick order.
+- **An empty `setHistory` did not signal a reset.** It now bumps the revision and sets `reset`.
+- **Conflicting finals:** "highest close wins" rejected downward corrections. The highest source revision now wins, and the bar is flagged CONFLICT.
+- **Snapshot authority:** response time cannot prove what a vendor included. The close compares against `cutoff` (stated, or asOf − 5 s).
+
+The property tests now compare against an independent oracle (the spec applied to grouped inputs) with non-integer volumes, not against the store's own baseline.
+
 ## Consequences
 - Duplicate and reorder chaos in the demo is harmless *by construction*, not by luck.
 - Bounded memory requires a retention horizon. Ticks older than it are dropped and repaired by backfill: the one documented order-dependent rule.

@@ -51,8 +51,14 @@ export type BarAuthority =
 export interface BarUpdate {
   readonly bar: Bar;
   readonly authority: BarAuthority;
-  /** Required for "snapshot": the instant the snapshot describes, Unix ms. */
+  /**
+   * Snapshot: required, when it was observed (Unix ms).
+   * Final: optional source revision (Unix ms of the response). Among conflicting finals the highest asOf wins,
+   * so a later downward correction is accepted; the bar is flagged CONFLICT.
+   */
   readonly asOf?: number;
+  /** Snapshot only: latest source event it is guaranteed to include. Default asOf - SNAPSHOT_CUTOFF_SLACK_MS. */
+  readonly cutoff?: number;
 }
 
 /**
@@ -70,6 +76,8 @@ export const BarFlag = {
   TICKS: 1 << 2,
   /** A final bar disagreed with what ticks/snapshots alone had produced. */
   REVISED: 1 << 3,
+  /** Two or more finals for this bucket disagreed; the highest source revision was kept. */
+  CONFLICT: 1 << 4,
 } as const;
 export type BarFlags = number;
 
@@ -89,16 +97,23 @@ export interface IngestStats {
   readonly ticksInvalid: number;
   readonly barsApplied: number;
   readonly barsInvalid: number;
+  /** Data addressed to a series key that is no longer current (stale timeframe or symbol response). */
+  readonly staleDropped: number;
 }
 
 /** Why a slot on the time axis has no bar. Drives gap rendering. */
 export type GapKind =
-  /** Expected slot (inside a session) with no data and no confirmation either way. */
+  /** Expected slot (inside a session) that no history response has covered. */
   | "missing"
-  /** A backfill covering this slot returned nothing: the market printed no trades. */
-  | "confirmed-empty"
   /** Backfill for this slot is in flight. */
-  | "pending";
+  | "pending"
+  /**
+   * A history response covered this slot and returned no bar. Meaning unknown: the source may have
+   * omitted it. This is the honest kind for Twelve Data, which does not guarantee "absent = no trades".
+   */
+  | "absent-in-source"
+  /** The source guarantees that an absent bar means nothing traded (HistoryPage.absentMeans = "no-trades"). */
+  | "no-trades";
 
 export interface GapRange {
   /** First missing bucket open, Unix seconds. */
@@ -108,12 +123,15 @@ export interface GapRange {
   readonly kind: GapKind;
 }
 
-/** Connection state of a live feed, as shown to the user. */
+/**
+ * Transport (socket) state of a live feed. Says nothing about any one symbol: per-symbol quote
+ * freshness, market closure and simulation are separate (api.ts StatusEvent).
+ */
 export type FeedState =
   | "idle"
   | "connecting"
   | "live"
-  /** Connected but no event within the staleness budget. */
+  /** Connected but no message at all (not even a heartbeat) within the staleness budget. */
   | "stale"
   | "reconnecting"
   /** Reconnected; backfilling the gap before declaring live. */
@@ -136,4 +154,6 @@ export interface SeriesDescriptor {
   readonly session: string;
   /** Whether the feed carries volume. When false the volume pane is hidden, not drawn empty. */
   readonly hasVolume: boolean;
+  /** Quote age after which the series reads "stale" (default 60 000 ms). Crypto ticks can be tens of seconds apart. */
+  readonly staleAfterMs?: number;
 }

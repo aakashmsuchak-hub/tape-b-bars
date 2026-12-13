@@ -5,40 +5,44 @@ The contract is `ChartApi` in `packages/core/src/api.ts`. It is implemented by `
 ## Design rules
 
 1. **Data in, events out.** No method returns internal arrays or store references. Callers cannot mutate chart state behind its back, and the internals stay free to change.
-2. **Never throws on bad data.** Invalid bars and ticks are dropped and counted in `stats`. Programmer errors, such as an invalid timeframe string, throw `RangeError` synchronously at the call site.
-3. **Order-free.** Calling `pushTicks` before `setHistory` is fine. So is `resize` before data, or anything after `destroy()` (a no-op).
-4. **Coalesced.** No call paints synchronously. Any number of calls within a frame produce one paint.
-5. **One screen.** If a method needs a paragraph to explain, it is the wrong method.
+2. **Every data call names its series.** `setSeries` and `setTimeframe` return a `SeriesKey`. Data for any other key is dropped and counted. Async responses can arrive in any order without corrupting the visible series.
+3. **Replacement is explicit.** `replaceHistory` resets. `mergeHistory` merges and keeps live ticks, so the normal initial load (ticks already flowing when history arrives) loses nothing.
+4. **Never throws on bad data.** Invalid bars and ticks are dropped and counted in `stats`. Programmer errors, such as an invalid timeframe string, throw `RangeError` at the call site.
+5. **Coalesced.** No call paints synchronously.
+6. **One screen.** If a method needs a paragraph to explain, it is the wrong method.
 
 ## Surface
 
 ```ts
 const chart = createChart(container, { theme: "dark", timeZone: "America/New_York", wheel: "modifier" });
 
-chart.setSeries({ symbol: "BTC/USD", timeframe: "1m", session: "24x7",
-                  priceFormat: { precision: 2, minMove: 0.01 }, hasVolume: false });
-chart.setHistory(bars);                 // Bar[]: any order; validated, sorted, deduped
-chart.pushTicks([{ ts, p, seq }]);      // live; duplicates and out-of-order are safe
-chart.pushBars([{ bar, authority: "final" }]);
-chart.prependHistory(olderBars, { exhausted: false });
-chart.markCoverage(from, to);           // empty slots in range become "confirmed-empty"
-chart.setFeedState("reconnecting");
-chart.setTimeframe("5m");               // anchored switch; then setHistory(bars5m)
-chart.resize();                         // automatic via ResizeObserver; manual for odd embeds
-chart.goLive(); chart.fitAll();
+let key = chart.setSeries({ symbol: "BTC/USD", timeframe: "1m", session: "24x7",
+                            priceFormat: { precision: 2, minMove: 0.01 }, hasVolume: false });
 
-const off = chart.on("crosshair", ({ time, bar, price, gap }) => { /* ... */ });
-chart.on("needHistory", ({ before, suggestedCount }) => fetchOlder(before, suggestedCount));
-chart.on("measure", (m) => console.log(`${m.zScore.toFixed(1)}σ`));
+chart.on("needData", async ({ key, from, to, reason }) => {      // initial, scroll-back, gap, late-ticks, reconnect
+  chart.markPending(key, from, to);
+  const page = await fetchHistory(key, from, to);                 // { bars, asOf, coverage, absentMeans }
+  chart.mergeHistory(key, page);                                  // stale keys are rejected by the chart
+});
 
-off();
-chart.destroy();                        // releases everything; idempotent
+socket.onTick = (t) => chart.pushTicks(key, [t]);                 // duplicates and out-of-order are safe
+chart.setTransportState("live");
+chart.setSourceStatus({ simulated: false, marketOpen: true });
+
+key = chart.setTimeframe("5m");                                   // anchored switch; emits needData("initial")
+
+chart.on("crosshair", ({ bar, gap, revision, pending }) => { /* ... */ });
+chart.on("status", ({ transport, freshness, quoteAgeMs, simulated }) => { /* ... */ });
+const d = chart.digest(key, from, to);                            // { bars, missingSlots, revised, hash, ... }
+
+chart.replaceHistory(key, bars);                                  // explicit reset (test harnesses)
+chart.destroy();                                                  // emits "destroy", then releases everything
 ```
 
 ### Two integration levels
 
 - **Low level (above).** The integrator owns the transport and pushes data. This is what a judge's test harness uses: no network needed, every edge case scriptable.
-- **High level (WS6), `connectFeed(chart, { url, historyUrl })`.** Wires the relay protocol, the feed state machine, resync and lazy history to a chart. Returns `{ close() }`. It is built only on the public API above. That proves the low-level API is sufficient.
+- **High level, `connectFeed(chart, { streamUrl, historyUrl })` (WS6).** Answers `needData`, drives the state machine and resyncs. It is built only on the public API, which proves that API is sufficient. **Ownership is one-way:** the connection owns its socket, timers and fetches, and closes itself on the chart's `destroy` event. `connection.close()` never destroys the chart.
 
 ## Embedding
 
@@ -67,4 +71,4 @@ chart.destroy();                        // releases everything; idempotent
 
 - **Plugin seam (WS4).** Likely `chart.addLayer({ id, layer: "base" | "overlay", build(ctx) => Primitive[] })`, so the EMA example and D1/D2 use the same seam as third parties.
 - **Display-list encoding (WS4/WS5).** Objects vs packed command buffer (Q4).
-- **Exact `setTimeframe` sequencing** when history for the new timeframe arrives late (WS3, Q8).
+- **Placeholder while new-timeframe history loads** (WS3, Q8). Correctness is settled by series keys; only the visual is open.

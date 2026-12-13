@@ -57,9 +57,9 @@ If a credential lands somewhere it should not (a commit, a log, a screenshot), r
 |---|---|---|---|
 | 0:00 | "Our own engine, about 40 KB, zero dependencies." | BTC/USD 1m live from Twelve Data; badge reads **Live** | Live feed |
 | 0:15 | Feel | Wheel zoom anchored under the cursor, fling, axis-drag scale, crosshair readout; timeframe 1m → 5m keeps the place, with a span highlight | Scales, UX |
-| 0:40 | **Chaos console**: duplicates 30%, reorder 2 s | Candles do not flicker or change; ledger counts duplicates; **converged ✓** | Edge cases |
-| 1:00 | Kill the socket for 20 s | Badge: reconnecting → resyncing; hatched gap appears, then heals as backfill lands; bars with differences get revision marks | Reconnects, missing intervals, D1 |
-| 1:30 | **σ ruler** on a recent leg | "+0.9% · 14 bars · 2.7σ"; expected-move cone on the live edge | D2 |
+| 0:40 | **Integrity first (flagship).** Switch to the labelled *Replay* tab: the scripted scenario withholds one minute and delays its backfill | A hatched "missing" slot → "backfilling" → repaired; one bar gets a revision mark, and hovering it shows live-built vs final OHLC; digest reads **repaired ✓** | Edge cases, missing intervals, D1 |
+| 1:05 | Back to the live tab: chaos console, duplicates 30%, reorder 2 s, kill the socket | Candles do not change; badge shows transport and quote freshness separately; ledger counts duplicates and stale responses | Reconnects, duplicates, out-of-order |
+| 1:30 | **σ ruler** on a recent leg | "+0.9% · 14 bars · 2.7σ", σ as of the start point; the cone only if it shipped | D2 |
 | 1:55 | **Leak meter**: create and destroy ×100 | Listeners, timers, frames and canvases return to 0; heap flat | Cleanup |
 | 2:15 | Phone, or emulated device | Pinch, long-press crosshair, page still scrolls vertically | Mobile |
 | 2:30 | Architecture slide (one diagram) and headless test running in Node | The same display list without a browser | Portability |

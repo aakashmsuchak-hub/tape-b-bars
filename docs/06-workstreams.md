@@ -35,13 +35,15 @@ Scope is held, not widened. Time pressure compresses the order of work, not the 
 | 14:45 – 15:12 | **Submit** | Repo public; transcripts exported, redacted and uploaded |
 
 **Cut list, in order, if a milestone slips.** Cut from the top; never touch the protected list.
-1. D3 anchored timeframe switch (already a stretch goal).
+1. The D3 span-highlight animation, the expected-move cone, the EMA plugin example and extra chart modes (line, area). Anchored timeframe switching itself is protected.
 2. `us-equity` and `24x5` calendars with DST and holidays: the Sunday demo is crypto, so ship `24x7` only.
 3. Columnar store and LOD pyramid: keep history at ≤ 5k bars and stay on the reference store.
 4. Embed examples beyond ESM and script tag (iframe and mobile become one page).
 5. Light theme polish (tokens already exist).
 
-**Protected (never cut):** merge correctness, visible gaps and honest feed state, `destroy()` cleanup, the public-API-only demo, data hygiene.
+**Protected (never cut):** merge correctness, series-key safety, visible gaps and honest feed state, the integrity overlay (flagship), the σ ruler, anchored timeframe switching, touch, `destroy()` cleanup, the public-API-only demo, data hygiene.
+
+**First ship list:** 24×7 crypto, native 1m and 5m history, candles, linear price scale, anchored interaction, touch, recovery, teardown, D1, D2 ruler.
 
 ---
 
@@ -50,7 +52,7 @@ Scope is held, not widened. Time pressure compresses the order of work, not the 
 - **Goal.** A production `ColumnarSeriesStore` implementing `SeriesStore`, plus an LOD pyramid.
 - **Inputs.** `resolve.ts` (spec), `ReferenceSeriesStore` (oracle), `fixtures/conformance/series/`.
 - **Deliver.** `Float64Array` columns plus `Uint8Array` flags. Incremental merge with the same results as `resolveBucket`. O(1) amortised tail tick. O(log n) for late ticks. `prependHistory` without O(n²). Incremental LOD tail update and lazy mid-history rebuild. Columnar read views for the scene builder (`times()`, `closes()` …, or a cursor).
-- **Accept.** Registered in both `IMPLEMENTATIONS` arrays; all conformance and property tests pass. Bench: 100k bars `setHistory` ≤ 50 ms; 1M tail ticks/s; LOD query ≤ 0.1 ms.
+- **Accept.** Registered in both `IMPLEMENTATIONS` arrays; all conformance, oracle and review tests pass; compared with the reference store on identical streams **with real retention limits**; volume equals the oracle exactly (re-sum the bucket in canonical order). Bench: 100k bars `setHistory` ≤ 50 ms; 1M tail ticks/s; LOD query ≤ 0.1 ms.
 - **Out.** Rendering, calendars.
 
 ### WS2 · Calendars and scales (`packages/core/src/time/`, `packages/core/src/scale/`)
@@ -92,7 +94,7 @@ Scope is held, not widened. Time pressure compresses the order of work, not the 
 ### WS8 · Differentiators (`packages/core/src/analytics/`, then scene layers)
 
 - **Goal.** D1 integrity overlay (gap ranges from calendar vs store, revision markers, stale price line), D2 EWMA σ, ruler and cone (lognormal bands), D3 transient span band (with WS3).
-- **Accept.** σ estimator matches a hand-computed fixture within 1e-12. z-score and tail probability match reference values. Cone bands respect session calendars (no slots over weekends for equities). The overlay renders all three gap kinds distinctly (scene snapshot). "Insufficient data" below `minSamples`.
+- **Accept.** σ estimator matches a hand-computed fixture within 1e-12. z-score matches reference values; statuses for insufficient data, zero volatility and same slot. No probability is reported. Cone bands respect session calendars (no slots over weekends for equities). The overlay renders all three gap kinds distinctly (scene snapshot). "Insufficient data" below `minSamples`.
 - **Can start now.** The math is independent of WS4.
 
 ### WS9 · Demo app (`apps/demo/`)

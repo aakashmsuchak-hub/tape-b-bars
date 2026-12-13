@@ -14,12 +14,16 @@
  *                         └──────── socketClosed / silence > deadMs ───────┘
  *
  * Rules:
+ *  - This machine tracks TRANSPORT health only. Any message, heartbeats included, counts as life. Per-symbol
+ *    quote age is tracked by the chart from tick times (StatusEvent.freshness), because a healthy socket
+ *    can carry a stalled instrument.
  *  - "live" is only entered after the gap since the last seen event is backfilled.
  *  - Backoff: min(30 s, 500 ms * 2^attempt) with full jitter; attempt resets on reaching live.
  *  - A seq jump inside one epoch triggers resyncing without dropping the socket.
  *  - A new epoch in hello invalidates all lastSeq values (relay restarted).
  *  - close() from any state goes to "closed" and cancels every timer. Terminal.
  */
+import type { ChartApi } from "../api.js";
 import type { FeedState } from "../types.js";
 
 export type FeedEvent =
@@ -74,3 +78,28 @@ export type FeedTransition = (
   timings: FeedTimings,
   random: () => number,
 ) => { readonly next: FeedMachineState; readonly effects: readonly FeedEffect[] };
+
+/**
+ * Connection between one relay and one chart (WS6 implements `connectFeed`). Ownership is one-way:
+ *   - The connection owns its socket, timers (via the Scheduler) and in-flight fetches (AbortController).
+ *   - It subscribes to the chart's "destroy" event and closes itself; close() never destroys the chart.
+ *   - It answers the chart's needData events with mergeHistory(key, page), carrying the event's key, so a
+ *     response for a superseded series is rejected by the chart, not raced by the connection.
+ *   - On a timeframe or symbol change it unsubscribes old symbols and aborts fetches for old keys.
+ * Teardown test (AC-CLEAN-02): destroy the chart mid-fetch, mid-backoff and mid-pinch; the socket is closed,
+ * fetches are aborted, and scheduler.pending returns to 0.
+ */
+export interface FeedConnection {
+  readonly state: FeedState;
+  close(): void;
+}
+
+export interface ConnectFeedOptions {
+  /** wss://.../v1/stream */
+  readonly streamUrl: string;
+  /** https://.../v1/history */
+  readonly historyUrl: string;
+  readonly timings?: Partial<FeedTimings>;
+}
+
+export type ConnectFeed = (chart: ChartApi, options: ConnectFeedOptions) => FeedConnection;

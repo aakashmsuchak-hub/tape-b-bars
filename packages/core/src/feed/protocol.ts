@@ -22,6 +22,8 @@ export interface HelloMsg {
   readonly epoch: string;
   readonly serverTime: number;
   readonly heartbeatMs: number;
+  /** The relay is serving simulated data. Shown independently of connection and market state. */
+  readonly simulated: boolean;
 }
 
 export interface TickMsg {
@@ -46,7 +48,10 @@ export interface BarMsg {
   /** JSON null on the wire when the feed has no volume; parsed to NaN. */
   readonly v: number;
   readonly authority: "final" | "snapshot";
+  /** Snapshot: required, observation time. Final: optional source revision; highest wins among conflicting finals. */
   readonly asOf?: number;
+  /** Snapshot: latest source event it is guaranteed to include, when the source states one. */
+  readonly cutoff?: number;
 }
 
 export type UpstreamState = "live" | "degraded" | "upstream_down" | "market_closed";
@@ -98,16 +103,18 @@ export type ClientMsg = SubscribeMsg | UnsubscribeMsg;
 // ---------- REST history (relay) ----------
 
 /**
- * GET /v1/history?sym=BTC%2FUSD&tf=1m&to=<unixSec>&limit=500
- * Bars are columnar arrays [t, o, h, l, c, v|null] ascending by t.
- * `coverage` is the closed interval of bucket opens the response is
- * authoritative for: an expected slot inside coverage with no bar is
- * "confirmed-empty", not "missing".
+ * GET /v1/history?sym=BTC%2FUSD&tf=1m&from=<unixSec>&to=<unixSec>&limit=500
+ * Bars are arrays [t, o, h, l, c, v|null] ascending by t. Maps 1:1 onto api.ts HistoryPage: the client,
+ * not the relay, decides which bars are final (bucket ended by asOf) and which are snapshots.
+ * `coverage` is the closed interval of bucket opens the source answered for. An expected slot inside it
+ * with no bar is "absent-in-source" unless `absentMeans` is "no-trades".
  */
 export interface HistoryResponse {
   readonly sym: string;
   readonly tf: string;
   readonly asOf: number;
+  readonly cutoff?: number;
+  readonly absentMeans: "unknown" | "no-trades";
   readonly coverage: { readonly from: number; readonly to: number };
   readonly bars: readonly (readonly [number, number, number, number, number, number | null])[];
   /** True when no older data exists (left edge of history reached). */
@@ -145,9 +152,11 @@ export function parseServerMessage(frame: unknown): ParseResult {
 
   switch (m.type) {
     case "hello":
-      if (!isInt(m.v) || !isStr(m.epoch) || !isNum(m.serverTime) || !isNum(m.heartbeatMs)) return fail("bad hello");
+      if (!isInt(m.v) || !isStr(m.epoch) || !isNum(m.serverTime) || !isNum(m.heartbeatMs) || typeof m.simulated !== "boolean") {
+        return fail("bad hello");
+      }
       if (m.v !== PROTOCOL_VERSION) return fail(`unsupported protocol version ${m.v}`);
-      return ok({ type: "hello", v: m.v, epoch: m.epoch, serverTime: m.serverTime, heartbeatMs: m.heartbeatMs });
+      return ok({ type: "hello", v: m.v, epoch: m.epoch, serverTime: m.serverTime, heartbeatMs: m.heartbeatMs, simulated: m.simulated });
 
     case "tick": {
       if (!isStr(m.sym) || !isNum(m.ts) || !isNum(m.p) || !isInt(m.seq)) return fail("bad tick");
@@ -174,7 +183,8 @@ export function parseServerMessage(frame: unknown): ParseResult {
         v: m.v === null ? Number.NaN : (m.v as number),
         authority: m.authority as "final" | "snapshot",
       };
-      return ok(isNum(m.asOf) ? { ...base, asOf: m.asOf } : base);
+      if (m.cutoff !== undefined && (m.authority !== "snapshot" || !isNum(m.cutoff))) return fail("bad bar cutoff");
+      return ok({ ...base, ...(isNum(m.asOf) ? { asOf: m.asOf } : {}), ...(isNum(m.cutoff) ? { cutoff: m.cutoff } : {}) });
     }
 
     case "status": {

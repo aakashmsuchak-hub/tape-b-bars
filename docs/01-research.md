@@ -8,9 +8,9 @@ The brief asks for a focused feature set backed by research, plus at least two c
 
 | Tool | What it does well (worth copying) | Friction relevant to us |
 |---|---|---|
-| **TradingView Lightweight Charts** | Small, fast Canvas engine. Ordinal time axis. Clean `setData` / `update` split. Plugin API (v4.1+) ◐ | `update()` only edits the newest bar or appends one. Editing older history means calling `setData` with the whole array ✅. Out-of-order or late ticks are the integrator's problem. **No time zone support**: the docs tell you to shift your timestamps by the offset, and warn that offsets change with DST ✅. No visible gap semantics: missing bars are simply absent ◐ |
+| **TradingView Lightweight Charts** (v5.4.0, source checked) | Small, fast Canvas engine. Ordinal time axis. Clean `setData` / `update` split. Plugin API ◐ | `update(bar)` appends or replaces the newest point and throws `Cannot update oldest data` for older times. `update(bar, historicalUpdate: true)` edits an **existing** older point, but throws for a point that does not exist, so a late bar for a missing interval still needs a full `setData` ✅ ([iseries-api.ts](https://github.com/tradingview/lightweight-charts/blob/master/src/api/iseries-api.ts), [data-layer.ts](https://github.com/tradingview/lightweight-charts/blob/master/src/model/data-layer.ts)). `WhitespaceData` (time without values) renders gaps, but the **integrator** must detect missing intervals and insert them ✅ ([data-consumer.ts](https://github.com/tradingview/lightweight-charts/blob/master/src/model/data-consumer.ts)). **No time zone support**: the docs say to shift timestamps, and warn that DST breaks fixed offsets ✅. No notion of provenance (live-built vs final, revised, pending) ◐ |
 | **TradingView (full platform)** | Best-in-class interaction feel: wheel zoom anchored at cursor, kinetic pan, axis drag to scale, long-press crosshair on mobile ◐ | Measure tool reports points, %, bars and time, but **not whether a move is unusual for this instrument** ◐. Data delays and revisions are invisible on the candles themselves ◐ |
-| **Highcharts Stock** | **Data grouping**: approximates many points into one per `groupPixelWidth`, with an `ohlc` approximation for candles ✅. Ordinal axis removes nights and weekends ✅. Navigator | Heavy and commercially licensed ◐. Grouped points can exceed `gapSize` and the graph disappears ✅. Ordinal vs time-proportional is a global switch: you get either compression or visible gaps, not "compress closed sessions but show missing data" ✅ (implied by the two modes) |
+| **Highcharts Stock** | **Data grouping**: approximates many points into one per `groupPixelWidth`, with an `ohlc` approximation for candles ✅. Ordinal axis removes nights and weekends ✅. **Broken axis**: explicit `breaks` compress configured closed periods on a time axis, and `gapSize` breaks lines where data is missing ✅ ([BrokenAxis.ts](https://github.com/highcharts/highcharts/blob/master/ts/Core/Axis/BrokenAxis.ts)). Navigator | Heavy and commercially licensed ◐. Grouped points can exceed `gapSize` and the graph disappears ✅. Breaks are **configured** by the integrator per session; there is no reconciliation of a live stream, and no record of which bars were revised or repaired ◐ |
 | **ECharts** | Broad chart vocabulary. `dataZoom` component. Large-data modes ◐ | Big bundle. Financial interactions are generic, not trader-grade ◐ |
 | **amCharts** | Polished defaults, rich stock-chart UI ◐ | Commercial. DOM-heavy, large ◐ |
 | **uPlot** | Raw speed and tiny size. Columnar data model (arrays of columns) ◐ | Candles via plugin. Streaming means calling `setData` again. No trading interaction model ◐ |
@@ -27,8 +27,8 @@ The brief asks for a focused feature set backed by research, plus at least two c
 
 | Friction | Seen in | Our answer |
 |---|---|---|
-| Late, duplicate or out-of-order live updates throw or corrupt | LWC `update()` constraint ✅ | Merge rules are a **set function**: any arrival order, any duplication, same result (ADR 0003, property-tested) |
-| Missing data looks like a quiet market | LWC, most libs ◐ | **Slot-based time axis**: closed sessions compress, but a missing in-session bucket keeps its slot and is drawn as a hatched gap (ADR 0002) |
+| Late, duplicate or out-of-order live updates need integrator code | LWC: `update()` throws for older times unless `historicalUpdate`, which only edits existing points ✅ | Merge rules are a **set function**: any arrival order, any duplication, same result, including bars that did not exist yet (ADR 0003, property-tested against an independent oracle) |
+| Missing data looks like a quiet market unless the integrator marks it | LWC whitespace and Highcharts breaks and `gapSize` can *draw* gaps once told where they are ✅ | **Slot-based time axis** derives expected slots from the session calendar, so gaps are **detected**, not declared. Closed sessions compress; a missing in-session bucket keeps its slot and is drawn as a gap (ADR 0002) |
 | Time zones handled by shifting data | LWC ✅ | Data stays UTC. Display zone is an option, resolved per timestamp through a host `TimeZoneResolver` (Intl on web) |
 | Charts hijack page scroll in embedded contexts | Common wheel and touch default ◐ | Embedded default: modifier-plus-wheel zooms and plain wheel scrolls the page; on touch, vertical swipes scroll the page and horizontal drags pan (`touch-action: pan-y`) |
 | Axis width jitters as prices tick, so the plot shifts sideways | Common ◐ | Axis width grows immediately and shrinks only after a stable period (hysteresis) |
@@ -45,7 +45,7 @@ The brief asks for a focused feature set backed by research, plus at least two c
 - Follow-live with right whitespace. A "Live ›" button appears when you scroll away.
 - Last-price line with bar-close countdown.
 - Timeframe switching with anchoring.
-- Time zone option. Session dividers. Lazy history loading when panning left (`needHistory` event).
+- Time zone option. Session dividers. Lazy history loading when panning left (`needData` event with a series key).
 - Live state badge (live, stale, reconnecting, resyncing, simulated).
 
 **Out, and why:**
@@ -69,19 +69,32 @@ Selection test for a differentiator: (a) it solves a real analytical or visual p
 - **Staleness.** The last-price line turns dashed with "12 s old" when the feed goes quiet. The live state badge reads stale, reconnecting or resyncing.
 - **Ingest ledger** (in the demo's console): applied, duplicate, late-dropped and invalid counts.
 
-**Why it is ours.** It is a direct read of the store's provenance flags (ADR 0003) and the slot calendar's gap ranges (ADR 0002). No other library has these flags because no other library defines merge semantics. It also turns the judging criterion "survives reconnects, duplicates, out-of-order, missing intervals" from an invisible property into something the judges can *see*.
+**Why it is ours, stated precisely.** Other tools can *draw* a gap or *replace* a bar once the integrator has worked out what happened. None of the tools we checked *works it out*. Here, detection (expected slots vs stored bars), repair (needData → mergeHistory with series keys), and explanation (provenance flags plus live-built vs final OHLC in the crosshair) are one engine feature. It reads the store's flags (ADR 0003) and the calendar's gap ranges (ADR 0002). We do not claim nobody else could build it; we claim it is integrated and automatic here, and integrator code everywhere else.
 
-### D2 · σ ruler and expected-move cone (committed)
+**What the same workflow costs elsewhere** (for the demo's comparison beat):
+
+| Step | Lightweight Charts v5 | Highcharts Stock | Tape B Bars |
+|---|---|---|---|
+| Notice a missing minute | Integrator compares expected vs received times | Integrator, or configured `gapSize` | Automatic (calendar slots) |
+| Show it | Insert `WhitespaceData` | `breaks` / `gapSize` | Automatic hatch, labelled by gap kind |
+| Repair with a late bar | `setData` (the point did not exist, so `historicalUpdate` throws) | Replace series data | `mergeHistory(key, page)`; live ticks kept |
+| Show what changed | Not supported; integrator keeps a copy | Not supported | Revised marker; live-built vs final OHLC on hover |
+| Reject a stale response after a timeframe switch | Integrator bookkeeping | Integrator bookkeeping | Series keys reject it and count it |
+
+**Lead the demo with it.** The question it answers is "can I trust this candle?". It is shown on the main chart, not only in a diagnostics console.
+
+### D2 · σ ruler (committed) and expected-move cone (conditional)
 
 **Pain.** "Is this move big?" depends on the instrument's current volatility. A 1.2% move is noise in a crypto pair and a shock in a utility stock. TradingView's measure tool answers in points, %, bars and time ◐; volatility-normalised analysis needs scripts and mental arithmetic.
 
-**What it does:**
-- **σ ruler.** Drag between two points. The label reads `+1.84%  ·  23 bars  ·  2.4σ  ·  p≈1.6%`. The σ is the EWMA volatility per bar measured *as of the start point*, so the move does not inflate its own yardstick. The z-score is `ln(P₁/P₀) / (σ·√bars)`. The tail probability is labelled as a model output (driftless normal).
-- **Expected-move cone.** From the live bar, ±1σ and ±2σ bands projected n slots forward (`P·e^{±kσ√n}`) into the future slots the time axis already reserves. Price outside the 2σ cone is visually unmistakable.
+**σ ruler (committed).** Drag between two points. The label reads `+1.84%  ·  23 bars  ·  2.4σ`, plus `· 2 gaps` when the span has empty slots.
+- **Close to close.** σ is the EWMA volatility per bar from *completed* bars up to and including the start point, never the forming bar and never anything after the start. The question it answers is "was this move unusual given what was known then?"
+- **Edge cases are statuses, not numbers:** `insufficient data` (< 30 returns), `zero volatility`, `same slot`.
+- **No probability.** A move the user picked after the fact is a selected sample, so a tail probability would not be calibrated. The first draft had one; we dropped it.
 
-**Why it is ours.** Both reuse one estimator over the store's columns. The cone only works because the slot-based time axis has well-defined *future* slots that respect sessions (a cone over a weekend would be wrong). Cost: about 150 lines of math in core plus two scene layers.
+**Expected-move cone (conditional: only if time allows).** ±1σ and ±2σ lognormal bands (`P·e^{±kσ√n}`) projected into future slots, from a **pinned** origin. A cone that re-anchored on every tick could never show a breach of its original forecast. Pinning lets the chart mark the first close outside it. Future slots respect the session calendar.
 
-**Honesty constraints.** σ needs at least 30 returns, otherwise it shows "insufficient data". Gap slots contribute no return. The tooltip names the model.
+**Why it is ours.** Both use one estimator over the store's closes and the calendar's slots. Cost: about 150 lines of math in core plus scene layers.
 
 ### D3 · Anchored timeframe switch with span highlight (stretch, ships if WS3 is on time)
 
