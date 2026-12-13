@@ -1,5 +1,5 @@
 /**
- * @tape-chart/canvas: the browser host. Owns everything platform-specific and
+ * @tape-b-bars/canvas: the browser host. Owns everything platform-specific and
  * nothing else:
  *   - two stacked <canvas> surfaces (base, overlay) sized for devicePixelRatio
  *   - a display-list painter (core Scene -> Canvas2D calls)
@@ -10,9 +10,9 @@
  * Implementation is WS5. This file fixes the entry point's signature so the
  * demo (WS9) and test harness (WS10) can be written against it now.
  */
-import type { ChartApi, ChartOptions } from "@tape-chart/core";
+import type { ChartApi, ChartOptions } from "@tape-b-bars/core";
 
-export type { ChartApi, ChartOptions } from "@tape-chart/core";
+export type { ChartApi, ChartOptions } from "@tape-b-bars/core";
 
 export class NotImplementedError extends Error {
   constructor(what: string) {

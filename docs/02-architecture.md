@@ -3,7 +3,7 @@
 ## 1. One diagram
 
 ```
-          ┌──────────────── @tape-chart/core  (pure TS, no DOM, no deps) ────────────────┐
+          ┌──────────────── @tape-b-bars/core  (pure TS, no DOM, no deps) ────────────────┐
           │                                                                              │
  wire ──▶ │  feed/protocol ──▶ series/store ──────────┐                                  │
  (JSON)   │  feed/session (state machine)  │          │                                  │
@@ -14,7 +14,7 @@
           │                                       analytics (σ, cone, gaps)              │
           └────────────────────────────▲───────────────────────────────────────────────┘
                                        │ Host: Clock · Scheduler · TextMeasurer · TimeZoneResolver
-          ┌────────────────────────────┴──────── @tape-chart/canvas (browser host) ────────────┐
+          ┌────────────────────────────┴──────── @tape-b-bars/canvas (browser host) ────────────┐
           │ DOM input ─▶ intents     ResizeObserver     counting Scheduler (rAF, timers)       │
           │ Canvas2D painter (Scene ─▶ base + overlay canvases, DPR-aware)     createChart()   │
           └────────────────────────────────────────────────────────────────────────────────────┘
@@ -54,7 +54,7 @@ A Flutter port replaces only the bottom-left box: a `CustomPainter` for the disp
 - **LOD pyramid.** Min/max levels at ×2 … ×128, updated incrementally at the tail, rebuilt lazily on a mid-history edit. When `barSpacing < 2 px` the scene builder queries the pyramid level that gives at most one bucket per pixel column. A frame therefore never touches more than about `width` buckets, whatever the history length.
 - **No raw data outside the instance.** Stores live in `#private` fields of the chart instance. Nothing goes on `window`, in `data-*` attributes or in console output. The DOM contains two canvases and an optional aggregate-only a11y summary ([03-data-contracts](03-data-contracts.md) §7).
 
-> The prior Tape B Bars engine had a min/max LOD pyramid; we port the idea, not the code (ADR 0010). Its out-of-order path overwrote `close` with any late tick and rebuilt the whole pyramid on every late tick. Our merge rules fix the first problem, and an incremental bucket update fixes the second.
+> The first Tape B Bars build (`twelve-data-hackathon`) had a min/max LOD pyramid; we port the idea, not the code (ADR 0010). Its out-of-order path overwrote `close` with any late tick and rebuilt the whole pyramid on every late tick. Our merge rules fix the first problem, and an incremental bucket update fixes the second.
 
 ## 5. Frame pipeline: why there is no flicker
 

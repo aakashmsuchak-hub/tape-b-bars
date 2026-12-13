@@ -1,5 +1,5 @@
 {
-  "name": "tape-chart",
+  "name": "tape-b-bars",
   "private": true,
   "version": "0.0.0",
   "description": "Lean, portable, real-time financial charting engine. Pure-TS core, Canvas2D host, Twelve Data relay.",

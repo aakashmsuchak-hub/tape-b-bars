@@ -66,6 +66,15 @@ Each criterion is testable. **Status** is updated by the PR that satisfies it. �
 | AC-HYG-03 | Vendor key never leaves the relay | Relay test greps all responses and logs | WS7 | ☐ |
 | AC-HYG-04 | Threat model documented, including what cannot be protected | [03-data-contracts](03-data-contracts.md) §7 | Foundation | ✅ |
 
+## Brand (Tape B Bars in the Tape B Cloud identity)
+
+| ID | Criterion | How verified | Owner | Status |
+|---|---|---|---|---|
+| AC-BRAND-01 | Chart colours come only from `scene/theme.ts`; both themes meet 3:1 for marks and 4.5:1 for text | `theme.test.ts` in CI; demo lint forbids raw hex outside theme and CSS token files | WS4, WS9 | ◐ tokens ✅ |
+| AC-BRAND-02 | Up and down stay distinguishable under colour-vision deficiency, and direction is never colour-alone | Validator table in [brand](brand.md); ▲/▼ in the readout; `hollow-up` style | WS4 | ◐ tokens ✅ |
+| AC-BRAND-03 | IBM Plex Mono loaded before the first measure: no axis-width jump when the font arrives | e2e: throttle the font request, assert the axis width is unchanged after load | WS5 | ☐ |
+| AC-BRAND-04 | Name, palette and type match the Tape B Cloud site in dark and light | Side-by-side screenshot review against tapeb-site | WS9 | ☐ |
+
 ## Performance budgets (speed)
 
 | ID | Budget | Measured by |

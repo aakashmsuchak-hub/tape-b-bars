@@ -6,8 +6,8 @@
 The brief demands that state, data and scale math, and rendering live in separate layers, so the core makes sense outside a browser, and that porting to Flutter does not mean untangling spaghetti. The prior Tape B Bars engine (`chartEngine.ts`, 2,877 lines) mixed DOM events, scale math, layout and Canvas calls in one class: fast, but not portable.
 
 ## Decision
-- `@tape-chart/core` owns all chart logic, **including layout**. It outputs a `Scene`: a per-layer list of primitives in CSS px (`scene/displayList.ts`).
-- `@tape-chart/canvas` translates DOM input into `Intent`s and paints `Scene`s. It contains no chart math.
+- `@tape-b-bars/core` owns all chart logic, **including layout**. It outputs a `Scene`: a per-layer list of primitives in CSS px (`scene/displayList.ts`).
+- `@tape-b-bars/canvas` translates DOM input into `Intent`s and paints `Scene`s. It contains no chart math.
 - Core is compiled without DOM types, and a CI script rejects platform globals and non-relative imports.
 
 ## Alternatives considered

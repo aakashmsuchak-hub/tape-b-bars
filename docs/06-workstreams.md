@@ -46,13 +46,13 @@ Rule of thumb: **M1 by the first checkpoint, even if ugly.** Every later merge m
 
 ### WS4 · Scene builder and headless chart (`packages/core/src/scene/`, `packages/core/src/headless.ts`)
 
-- **Goal.** Layout (plot, price axis, time axis, volume pane), display lists per layer, theme tokens (Tape B blue/violet dark and a light theme), and `createHeadlessChart` implementing `ChartApi` over an injected `Host`.
+- **Goal.** Layout (plot, price axis, time axis, volume pane), display lists per layer, the brand theme from `scene/theme.ts` (including `candleStyle: "hollow-up"` and ▲/▼ in the readout), and `createHeadlessChart` implementing `ChartApi` over an injected `Host`.
 - **Accept.** Snapshot tests of `Scene` for canonical fixtures. Base build ≤ 4 ms at 2,000 visible bars (benchmark in Node). Axis width hysteresis test: 1,000 alternating ticks cause zero layout changes. Pixel-crisp rules (wicks on half-pixels at DPR 1 and 2) documented and unit-tested.
 - **Out.** Canvas calls.
 
 ### WS5 · Canvas host (`packages/canvas/`)
 
-- **Goal.** `createChart`: wrapper plus two canvases, a DPR-aware painter for every `Primitive`, input adapters (pointer events with capture, wheel modes, touch long-press and pinch, keyboard), a counting `Scheduler`, ResizeObserver, Intl `TimeZoneResolver`, cached `TextMeasurer`, and `destroy()`.
+- **Goal.** `createChart`: wrapper plus two canvases, a DPR-aware painter for every `Primitive`, input adapters (pointer events with capture, wheel modes, touch long-press and pinch, keyboard), a counting `Scheduler`, ResizeObserver, Intl `TimeZoneResolver`, cached `TextMeasurer` (awaits IBM Plex Mono before the first measure, re-measures once on `loadingdone`; see [brand](brand.md)), and `destroy()`.
 - **Accept.** Playwright: renders in Chromium desktop and emulated iPhone/Pixel. Pinch and long-press work. 200× create/destroy leaves zero listeners, scheduler handles and canvases, and heap within 1 MB of baseline. No blank frame during continuous resize (pixel probe every frame). IIFE bundle ≤ 40 KB min+gzip together with core.
 - **Out.** Chart math.
 
@@ -76,7 +76,7 @@ Rule of thumb: **M1 by the first checkpoint, even if ugly.** Every later merge m
 
 ### WS9 · Demo app (`apps/demo/`)
 
-- **Goal.** The judged experience: a live chart (BTC/USD default), symbol and timeframe pickers, the integrity toggle, the ruler hint, the **chaos console**, the **leak meter** (create and destroy ×100 with live counters), the **convergence check** (client bars hash vs relay final bars hash), and four embed examples. Tape B visual identity (blue/violet on near-black).
+- **Goal.** The judged experience: a live chart (BTC/USD default), symbol and timeframe pickers, the integrity toggle, the ruler hint, the **chaos console**, the **leak meter** (create and destroy ×100 with live counters), the **convergence check** (client bars hash vs relay final bars hash), and four embed examples. Tape B Cloud identity throughout: site palette tokens, Inter for UI, the Baskerville stack for headlines, IBM Plex Mono for numbers, self-hosted fonts with their OFL licence, and both dark and light themes ([brand](brand.md)).
 - **Accept.** Uses the public API only (lint: no imports from package internals). Lighthouse performance ≥ 90 on desktop. Works at 360 px wide. The demo script ([08-deploy-and-demo](08-deploy-and-demo.md)) runs end to end.
 
 ### WS10 · QA and benchmarks (`fixtures/`, `packages/*/test/`, `e2e/`, `bench/`)

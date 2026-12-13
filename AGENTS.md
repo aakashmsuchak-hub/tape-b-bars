@@ -15,6 +15,8 @@ You are probably one of several agents working in parallel. These rules keep the
 - **Never edit a fixture's expected value to make a test pass.** Fix the code, or argue the spec change in a contract PR.
 - **Register production implementations in the test `IMPLEMENTATIONS` arrays**, so they run against the oracle and fixtures.
 - **Data hygiene.** No series data on `window`, in DOM attributes or in logs. The Twelve Data key exists only in the relay's environment.
+- **Credentials.** Never ask for, paste, print or commit the owner's login, password or API key. Agents reach Twelve Data REST through the session proxy, which injects the key. Production keys live only in Railway variables (`docs/08-deploy-and-demo.md`).
+- **Brand.** The name is Tape B Bars. Colours and fonts come from `packages/core/src/scene/theme.ts` and `docs/brand.md`, never ad-hoc hex values. Changing a chart colour means re-running the colour-vision check and updating the brand table.
 - **Units.** Bar `t` is in seconds, event `ts` in milliseconds, volume NaN means none, core works in CSS px.
 
 ## Definition of done

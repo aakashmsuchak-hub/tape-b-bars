@@ -17,9 +17,20 @@
 
 - **Static fallback.** `apps/demo` also builds a simulator-only bundle (in-browser simulated feed, labelled) that can be hosted on GitHub Pages, in case the relay host is down during judging.
 
+## Credentials: where each one lives
+
+The owner has personal credentials: a login, a password and an API key. Each one has exactly one home, and none of them ever enters the repository, a client bundle, a PR, a chat transcript or a screen recording.
+
+| Credential | Used by | Lives in | Notes |
+|---|---|---|---|
+| **API key** (Twelve Data) | The relay only: REST `time_series` and the price WebSocket | **Production:** the Railway service variable `TWELVE_DATA_API_KEY`. **Local:** `apps/relay/.env` (gitignored; template in `.env.example`). **Cloud agent sessions:** the environment's network secret for `api.twelvedata.com`, injected by the proxy so agents never see the value | The WebSocket authenticates with `?apikey=` in its URL, so the relay scrubs keys from every log line and error (a test greps for it, AC-HYG-03). The proxy covers `api.twelvedata.com` only, so agents test the socket path against recorded fixtures, and the live socket is exercised by the deployed relay |
+| **Login + password** | People only: the provider dashboard (usage, plan, key rotation) or hackathon portal | The owner's password manager | No code path, environment variable or agent needs them. If one is ever exposed, rotate the API key from the dashboard and update the Railway variable |
+
+If a credential lands somewhere it should not (a commit, a log, a screenshot), rotate it. Never try to scrub it from history.
+
 ## Build chain
 
-`esbuild` only: an ESM bundle and an IIFE bundle (`TapeChart` global) for the library, and a single bundle for the demo. `tsc --noEmit` for types. No Vite, no Babel, no framework. Build in under 1 s.
+`esbuild` only: an ESM bundle and an IIFE bundle (`TapeBBars` global) for the library, and a single bundle for the demo. `tsc --noEmit` for types. No Vite, no Babel, no framework. Build in under 1 s.
 
 ## Demo script (target 3 minutes; WS9 refines it)
 

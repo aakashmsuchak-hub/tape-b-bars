@@ -1,6 +1,6 @@
-# Tape Chart
+# Tape B Bars
 
-A lean, portable, real-time financial charting engine, built from scratch for the Twelve Data hackathon.
+A lean, portable, real-time financial charting engine, built from scratch for the Twelve Data hackathon, in the Tape B Cloud identity: blue rises, violet falls, numbers set in IBM Plex Mono.
 
 - **Pure core.** Data reconciliation, calendars, scales, viewport state and layout in dependency-free TypeScript, compiled without DOM types. It runs in Node and is designed to port line for line to Dart and Flutter.
 - **Thin hosts.** A Canvas2D host for the web (`createChart`), and a headless host for tests and workers.
@@ -24,6 +24,7 @@ A lean, portable, real-time financial charting engine, built from scratch for th
 | [08 · Deploy and demo](docs/08-deploy-and-demo.md) | Hosting and the 3-minute demo script |
 | [09 · Acceptance criteria](docs/09-acceptance-criteria.md) | Every criterion mapped to the judging rubric, with status |
 | [10 · Open questions](docs/10-open-questions.md) | Assumptions, dependencies, unresolved items, decision log |
+| [Brand](docs/brand.md) | Tape B Cloud palette and typography, validated for contrast and colour vision |
 | [ADRs](docs/adr/) · [Porting to Flutter](docs/porting-flutter.md) | Decisions with rejected alternatives |
 
 ## Layout

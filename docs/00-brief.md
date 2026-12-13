@@ -48,4 +48,4 @@ The assignment text does not include submission logistics. Assumptions, which [1
 - **Twelve Data is the live source.** This is the sponsor's hackathon and a key is already provisioned. The library itself stays feed-agnostic.
 - **The demo must be live and hosted**, with a simulator fallback that is always labelled as simulated.
 - **The repository must be public for judging.** It was created private: the owner decides when to flip it.
-- **The deadline is close.** The prior Tape B Bars entry is dated 13 Dec 2026. Workstreams are sized so a vertical slice exists early and every later stream adds to a working demo.
+- **The deadline is close.** The first Tape B Bars build (`twelve-data-hackathon`) is dated 13 Dec 2026. Workstreams are sized so a vertical slice exists early and every later stream adds to a working demo.

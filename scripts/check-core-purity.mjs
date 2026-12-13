@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fails if @tape-chart/core reaches for a platform global or imports anything
+// Fails if @tape-b-bars/core reaches for a platform global or imports anything
 // outside itself. The TypeScript config already omits DOM types; this catches
 // what types cannot: untyped globals, `globalThis` lookups, and stray imports.
 import { readdirSync, readFileSync, statSync } from "node:fs";

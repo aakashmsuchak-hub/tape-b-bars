@@ -34,7 +34,7 @@ Core receives `Clock`, `Scheduler` and a `random` function by injection. Tests u
 
 ```
 baseline = { listeners: CDP DOMDebugger.getEventListeners(window, document, container),
-             scheduler: TapeChart.__testing.pendingHandles(),   // test build only
+             scheduler: TapeBBars.__testing.pendingHandles(),   // test build only
              canvases: document.querySelectorAll("canvas").length,
              heap: CDP HeapProfiler.collectGarbage + Runtime.getHeapUsage }
 repeat 200: chart = createChart(el); setHistory(10k bars); push 100 ticks; hover; resize; destroy()

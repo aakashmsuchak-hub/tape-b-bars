@@ -1,8 +1,8 @@
 /**
  * Public chart API. Implemented by:
- *   - @tape-chart/canvas `createChart(container, options)`  (browser)
- *   - @tape-chart/core   `createHeadlessChart(host, options)` (Node tests, workers, WS4)
- *   - a future Flutter `TapeChart` widget, method for method.
+ *   - @tape-b-bars/canvas `createChart(container, options)`  (browser)
+ *   - @tape-b-bars/core   `createHeadlessChart(host, options)` (Node tests, workers, WS4)
+ *   - a future Flutter `TapeBBars` widget, method for method.
  *
  * Design rules (docs/04-api.md):
  *   - Data in, events out. The API never returns internal arrays or store references.
@@ -14,10 +14,16 @@ import type { Bar, BarUpdate, FeedState, GapRange, IngestStats, SeriesDescriptor
 import type { PriceScaleMode } from "./scale/contracts.js";
 import type { MoveMeasurement } from "./analytics/contracts.js";
 
+/** Tape B Cloud dark ("obsidian") or light ("paper"). Tokens: scene/theme.ts, docs/brand.md. */
 export type ThemeName = "dark" | "light";
 
 export interface ChartOptions {
   readonly theme?: ThemeName;
+  /**
+   * "solid" (default): filled bodies, blue up and violet down.
+   * "hollow-up": rising bodies drawn as outlines, a shape cue that does not depend on colour vision.
+   */
+  readonly candleStyle?: "solid" | "hollow-up";
   /** IANA zone for axis and crosshair labels. Default: the host's local zone. Data stays UTC. */
   readonly timeZone?: string;
   /** Wheel behaviour. "zoom": wheel zooms. "modifier": ctrl/cmd + wheel zooms, plain wheel scrolls the page (embedded default). */

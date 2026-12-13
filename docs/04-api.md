@@ -44,8 +44,8 @@ chart.destroy();                        // releases everything; idempotent
 
 | Context | How | Example (WS9) |
 |---|---|---|
-| TypeScript / ESM | `import { createChart } from "@tape-chart/canvas"` | `apps/demo/examples/esm.html` |
-| Plain script tag | `<script src="tape-chart.iife.js">`, then `TapeChart.createChart(el)` | `apps/demo/examples/script-tag.html` |
+| TypeScript / ESM | `import { createChart } from "@tape-b-bars/canvas"` | `apps/demo/examples/esm.html` |
+| Plain script tag | `<script src="tape-b-bars.iife.js">`, then `TapeBBars.createChart(el)` | `apps/demo/examples/script-tag.html` |
 | Embedded view / iframe | Same bundle inside an iframe. Wheel defaults to `modifier` so the host page still scrolls | `apps/demo/examples/iframe.html` |
 | Mobile WebView | Same bundle. `touchScroll: "vertical"` lets page scroll coexist with horizontal pan and pinch | `apps/demo/examples/mobile.html` |
 | Headless (Node, worker) | `createHeadlessChart(host, opts)` returns the same API plus `scene()` for snapshot tests | `packages/core/test/headless.test.ts` (WS4) |

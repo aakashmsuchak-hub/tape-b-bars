@@ -1,6 +1,6 @@
 # apps/demo (WS9)
 
-The judged experience, built on the public API only:
+The judged experience, in the Tape B Cloud identity ([brand](../../docs/brand.md)), built on the public API only:
 
 - A live chart (BTC/USD 1m by default) with symbol and timeframe pickers, the integrity overlay toggle and the σ ruler.
 - **Chaos console:** duplicate, reorder, drop, partition, burst and relay-restart controls, with an ingest ledger and a **converged ✓** check against the relay's final bars.

@@ -7,6 +7,7 @@ export * from "./series/store.js";
 export * from "./scale/contracts.js";
 export * from "./state/viewport.js";
 export * from "./scene/displayList.js";
+export * from "./scene/theme.js";
 export * from "./feed/protocol.js";
 export * from "./feed/session.js";
 export * from "./analytics/contracts.js";

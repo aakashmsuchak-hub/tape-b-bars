@@ -1,9 +1,9 @@
-# ADR 0010 · Reuse ideas, not code, from Tape B Bars
+# ADR 0010 · Reuse ideas, not code, from the first Tape B Bars build
 
 **Status:** Accepted · 2026-12-13
 
 ## Context
-`aakashmsuchak-hub/twelve-data-hackathon` (Tape B Bars) has a working Canvas2D engine, a Twelve Data adapter and an MCP agent surface. Forking it would get pixels on screen fastest.
+`aakashmsuchak-hub/twelve-data-hackathon`, the first Tape B Bars build, has a working Canvas2D engine, a Twelve Data adapter and an MCP agent surface. Forking it would get pixels on screen fastest.
 
 ## Findings from inspection
 | Component | Verdict | Reason |
