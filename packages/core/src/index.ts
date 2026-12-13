@@ -11,7 +11,7 @@ export * from "./scale/priceScale.js";
 export * from "./state/viewport.js";
 export * from "./state/reducer.js";
 export * from "./scene/displayList.js";
-export * from "./scene/theme.js";
+export { type ChartTheme, type ThemeFonts, FONT_STACKS, DARK_THEME, LIGHT_THEME, THEMES } from "./scene/theme.js";
 export * from "./scene/layout.js";
 export * from "./scene/builder.js";
 export * from "./headless.js";

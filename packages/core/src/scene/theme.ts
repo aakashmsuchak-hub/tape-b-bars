@@ -61,6 +61,27 @@ const fonts: ThemeFonts = {
   editorial: { family: FONT_STACKS.editorialSerif, size: 15, weight: 400 },
 };
 
+// Both brand violets require a deeper foreground than the Obsidian plot
+// for small text on a filled price tag. See the contrast tests in theme.test.
+export const DOWN_LABEL_INK = "#101624";
+
+// One set of market colours per theme.
+const obsidian = { up: "#21B7FF", down: "#9665EF" };
+const paper = { up: "#1467A8", down: "#9B6FD6" };
+
+function marketColors({ up, down }: typeof obsidian) {
+  return {
+    up,
+    down,
+    upWick: up,
+    downWick: down,
+    volumeUp: up,
+    volumeDown: down,
+    accent: up,
+    accentSecondary: down,
+  };
+}
+
 /** Tape B Cloud dark ("obsidian"): blue rises, violet falls. */
 export const DARK_THEME: ChartTheme = {
   id: "dark",
@@ -68,20 +89,12 @@ export const DARK_THEME: ChartTheme = {
   surface: "#263241",
   grid: "rgba(166,188,229,0.08)",
   gridStrong: "rgba(166,188,229,0.16)",
-  axisLine: "rgba(89,174,255,0.28)",
+  axisLine: "rgba(33,183,255,0.28)",
   text: "#f5f7fb",
   textMuted: "#a6adbd",
   textFaint: "#6f778a",
-  up: "#21b7ff",
-  upWick: "#68e6ff",
-  // Obsidian violet measures 3.77:1 against the blue-gray plot.
-  down: "#9665ef",
-  downWick: "#c9b1fa",
-  volumeUp: "rgba(33,183,255,0.38)",
-  volumeDown: "rgba(122,69,214,0.42)",
-  crosshair: "rgba(104,230,255,0.55)",
-  accent: "#68e6ff",
-  accentSecondary: "#65d7b9",
+  ...marketColors(obsidian),
+  crosshair: "rgba(33,183,255,0.60)",
   gapHatch: "rgba(166,173,189,0.35)",
   warning: "#ff8a36",
   revision: "#dfb467",
@@ -91,24 +104,16 @@ export const DARK_THEME: ChartTheme = {
 /** Tape B Cloud light ("paper"). */
 export const LIGHT_THEME: ChartTheme = {
   id: "light",
-  background: "#fbfaf7",
-  surface: "#ffffff",
+  background: "#FBFAF7",
+  surface: "#FFFFFF",
   grid: "rgba(36,33,38,0.07)",
   gridStrong: "#d8ccba",
   axisLine: "#8c7e6e",
   text: "#242126",
   textMuted: "#625c55",
   textFaint: "#6c6258",
-  up: "#1467a8",
-  upWick: "#0f5287",
-  // Brand violet lifted from #654297: that pair was indistinguishable under deuteranopia (ΔE 1.5).
-  down: "#9b6fd6",
-  downWick: "#654297",
-  volumeUp: "rgba(20,103,168,0.30)",
-  volumeDown: "rgba(155,111,214,0.36)",
-  crosshair: "rgba(36,33,38,0.44)",
-  accent: "#1467a8",
-  accentSecondary: "#007565",
+  ...marketColors(paper),
+  crosshair: "rgba(20,103,168,0.60)",
   gapHatch: "rgba(98,92,85,0.40)",
   warning: "#a64730",
   revision: "#805c29",

@@ -47,7 +47,7 @@ export function drawStudies(out: Primitive[], input: SceneBuildInput, bars: Bar[
     });
   }
   out.push({ op: "clip", ...plot });
-  if (a.ma50) curve(forStore(store).ma50, y, t.warning);
+  if (a.ma50) curve(forStore(store).ma50, y, t.accent);
   if (a.ma200) curve(forStore(store).ma200, y, t.accentSecondary);
 
   const used: number[] = [];
@@ -58,7 +58,9 @@ export function drawStudies(out: Primitive[], input: SceneBuildInput, bars: Bar[
       y2 = y(mark.p2);
     if (![x1, x2, y1, y2].every(Number.isFinite)) continue;
     const flat = mark.p1 === mark.p2;
-    const ink = mark.author === "agent" ? t.accent : t.warning;
+    const kind = "kind" in mark ? mark.kind : undefined;
+    const bearish = kind === "resistance" || kind === "high" || (!flat && mark.p2 < mark.p1);
+    const ink = kind === "midpoint" ? t.textMuted : bearish ? t.down : t.up;
     if ("evidence" in mark && Array.isArray(mark.evidence) && flat && "kind" in mark && mark.kind !== "midpoint") {
       for (const time of mark.evidence) {
         const b = store.at(store.indexOf(time));
@@ -77,7 +79,7 @@ export function drawStudies(out: Primitive[], input: SceneBuildInput, bars: Bar[
         out.push({ op: "rect", x: cx - 2.5, y: cy - 2.5, w: 5, h: 5, fill: ink });
     if (mark.label && y2 >= 0 && y2 < plot.h && !used.some((v) => Math.abs(v - y2) < 25)) {
       const text = flat ? mark.label + "  " + formatPrice(mark.p1, input.priceFormat) : mark.label;
-      label(text, flat ? 10 : Math.min(Math.max(8, x1), Math.max(8, plot.w - 115)), Math.max(13, y2 - 13), ink);
+      label(text, flat ? 10 : Math.min(Math.max(8, x1), Math.max(8, plot.w - 115)), Math.max(13, y2 - 13), bearish ? t.text : ink);
       used.push(y2);
     }
   }
@@ -132,7 +134,7 @@ export function drawStudies(out: Primitive[], input: SceneBuildInput, bars: Bar[
           Math.max(1, ts.barSpacing * 0.68),
         );
     });
-    if (which === "macd") curve(data.signal, scale, t.warning);
+    if (which === "macd") curve(data.signal, scale, t.accentSecondary);
   }
   curve(values, scale, t.accent);
   const ix = start + bars.length - 1;

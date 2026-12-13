@@ -2,6 +2,10 @@
 
 **Status:** Accepted · 2026-12-13
 
+## Current palette
+
+The founder approved the Obsidian and Paper values in [the brand table](../brand.md). They supersede the original colours and typography below. Obsidian remains the default. Each theme has one blue and one violet shared by all directional marks. Solid price labels use contrasting ink because violet text on the plot falls below 4.5 to 1. Browser tests verify both CSS and rendered canvas pixels.
+
 ## Context
 The owner set the product name, Tape B Bars, and asked that the Tape B Cloud typography and palette be kept. The first Bars build used blue for up and violet for down. Its light theme pair (`#1467a8` / `#6d46a5`) turned out to be indistinguishable under deuteranopia (ΔE 1.5) and weak even for normal vision (12.2). Its dark down colour (`#6d3bb5`) sat at 2.84:1 against the background, below the 3:1 floor for graphic marks.
 
