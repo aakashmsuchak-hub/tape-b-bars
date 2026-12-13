@@ -9,7 +9,7 @@
 | A3 | The repo will be made public for judging (created private) | Owner flips visibility |
 | A4 | A Flutter port is future work; we must *enable* it, not ship it | A minimal Dart port of `resolve.ts` plus fixtures is about 1 day |
 | A5 | Crypto (BTC/USD, ETH/USD) is the live demo instrument; equities are closed at weekends | Swap symbols in config |
-| A6 | Railway hosting, as with the prior entry | Dockerfile runs anywhere |
+| A6 | ~~Railway hosting~~ **Confirmed:** this build replaces the `tape-b-bars-production` Railway service (ADR 0012) | – |
 
 ## External dependencies
 
@@ -27,12 +27,13 @@
 | Q2 | Submission rules: format, deadline, video, repo visibility, hosting constraints. **The brief we have contains none** | Owner | Yes, for scheduling |
 | Q3 | Twelve Data `day_volume` cadence and reset time for equities; whether 1h bars for US equities anchor at 09:30 or 09:00 ET | WS7 (probe the API) | No |
 | Q4 | Display-list encoding: plain objects vs packed `Float64Array` command buffer | WS4 + WS5 by benchmark | No (types hide it) |
-| Q5 | This repo is the from-scratch Tape B Bars engine. Does it replace the first build (`twelve-data-hackathon`, deployed at tape-b-bars-production) as the submission and on that Railway service, or deploy alongside it? | Owner | Yes, for deployment |
+| Q5 | ~~Relationship to the first build~~ **Resolved:** Tape B Bars (this repo) supersedes `tape-b-bars-production`. Cutover plan in [08](08-deploy-and-demo.md) and ADR 0012 | Owner | – |
 | Q6 | Exact session definitions: forex weekly open and close; US equity holidays and half-days (data source for the holiday list) | WS2 | No |
 | Q7 | Plugin seam shape (`addLayer`) | WS4 | No |
 | Q8 | `setTimeframe` when new-timeframe history arrives after the switch: show an empty slot range with a loading state, or keep old bars until ready? Leaning: keep the anchor, show a skeleton for ≤ 300 ms | WS3 | No |
 | Q9 | ~~Product name~~ **Resolved:** Tape B Bars, with Tape B Cloud typography and palette ([brand](brand.md)). Repo rename to `tape-b-bars` is pending: GitHub settings writes are blocked from agent sessions, so the owner renames it in Settings | Owner | No |
-| Q11 | What exactly do the issued login and password unlock (Twelve Data dashboard, hackathon portal, both)? Is the issued API key a different plan from the key already configured, with different credit limits or WebSocket entitlements? | Owner | No |
+| Q11 | ~~What the issued credentials unlock~~ **Resolved:** login and password are the owner's Twelve Data account (human only). The API key is the Twelve Data key: the session network secret for `api.twelvedata.com`, and the Railway variable at cutover | Owner | – |
+| Q12 | At cutover, the first build's `/mcp` endpoint (the "Tape-b-bars-production" Claude connector) stops working. Accept that, or keep the first build running on a renamed service for the agent features? | Owner | Before cutover |
 | Q10 | Should the relay enforce delayed data for unauthenticated viewers (entitlements)? Documented as an extension point for now | Owner | No |
 
 ## Decision log
@@ -41,6 +42,8 @@ Newest first. Reversals stay in the log: they are part of the argument.
 
 | Date | Decision | Notes |
 |---|---|---|
+| 2026-12-13 | This build supersedes `tape-b-bars-production` | Owner decision. Same Railway service and domain; the service's source switches repos at M1. The first build stays the rollback until the new one passes the pre-demo checklist (ADR 0012) |
+| 2026-12-13 | Repository renamed `tape-chart` → `tape-b-bars` | Done by the owner in GitHub settings; PR #1 carried over |
 | 2026-12-13 | Brand violets adjusted: `#7a45d6` dark, `#9b6fd6` light | The first build's light pair was indistinguishable under deuteranopia (ΔE 1.5), and its dark down colour was at 2.84:1. Found by running a colour-vision validator rather than eyeballing (ADR 0011) |
 | 2026-12-13 | Name: Tape B Bars, in the Tape B Cloud identity | Owner decision. Packages renamed to `@tape-b-bars/*`. The repo rename is a manual step: settings writes are blocked from agent sessions |
 | 2026-12-13 | **Ticks for a final bucket are recorded, not ignored** | The first draft ignored them, which made the REVISED flag depend on arrival order. Found while writing the property tests; fixed before merge (ADR 0003) |

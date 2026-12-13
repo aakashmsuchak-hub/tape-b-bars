@@ -64,7 +64,7 @@ Rule of thumb: **M1 by the first checkpoint, even if ugly.** Every later merge m
 
 ### WS7 · Relay (`apps/relay/`)
 
-- **Goal.** A Node 22 service: Twelve Data upstream (WS plus REST), protocol v1 server, seq and epoch, replay ring, history endpoint with coverage and snapshot authority, credit guards, allowlist, per-IP limits, simulator adapter, `/healthz`, and static hosting of the demo build.
+- **Goal.** A Node 22 service: Twelve Data upstream (WS plus REST), protocol v1 server, seq and epoch, replay ring, history endpoint with coverage and snapshot authority, credit guards, allowlist, per-IP limits, simulator adapter, `/healthz`, and static hosting of the demo build. Deploys to the existing `tape-b-bars-production` Railway service at cutover (ADR 0012).
 - **Accept.** Contract tests against `parseServerMessage`. A recorded-fixture test of Twelve Data normalisation, with no network in CI. Key never appears in logs or responses (test greps output). `FEED=sim` works with no key.
 - **Out.** Client code.
 

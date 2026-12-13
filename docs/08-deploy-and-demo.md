@@ -1,6 +1,18 @@
 # 08 · Deployment and demonstration
 
-## Deployment (assumed target: Railway, as for the prior entry; confirm Q2)
+## Deployment: replaces `tape-b-bars-production` (ADR 0012)
+
+Tape B Bars takes over the existing Railway service and its domain, `tape-b-bars-production.up.railway.app`. The first build (`twelve-data-hackathon`) keeps serving until cutover.
+
+### Cutover checklist (owner, in Railway; agents cannot reach Railway)
+
+1. **Gate.** On a preview deploy of this repo: M1 vertical slice works, `/healthz` is green, the badge reads **Live**, and the leak and convergence checks pass.
+2. **Variables.** Set `TWELVE_DATA_API_KEY` to the personal key, set `FEED=auto`, and add `ALLOWED_SYMBOLS` and `ALLOWED_ORIGINS=https://tape-b-bars-production.up.railway.app`. Leave `AGENT_API_KEY` until step 5.
+3. **Source.** Switch the service's GitHub source from `twelve-data-hackathon` to `tape-b-bars` (`main`). The Dockerfile path and healthcheck path stay `Dockerfile` and `/healthz`.
+4. **Verify** on the production domain: the pre-demo checklist below.
+5. **Clean up** after one stable day: remove `AGENT_API_KEY`, then disconnect or retarget the old Claude connector (Q12). Archive `twelve-data-hackathon` if the owner agrees.
+
+**Rollback:** point the service's source back to `twelve-data-hackathon` and redeploy. Its variables are untouched until step 5, so it comes back as it was.
 
 - **One service.** `apps/relay` serves the WebSocket, history REST, `/healthz`, and the static demo build (`apps/demo/dist`).
 - **Dockerfile** (WS7): `node:22-slim` multi-stage, non-root user, healthcheck on `/healthz`.
@@ -23,8 +35,8 @@ The owner has personal credentials: a login, a password and an API key. Each one
 
 | Credential | Used by | Lives in | Notes |
 |---|---|---|---|
-| **API key** (Twelve Data) | The relay only: REST `time_series` and the price WebSocket | **Production:** the Railway service variable `TWELVE_DATA_API_KEY`. **Local:** `apps/relay/.env` (gitignored; template in `.env.example`). **Cloud agent sessions:** the environment's network secret for `api.twelvedata.com`, injected by the proxy so agents never see the value | The WebSocket authenticates with `?apikey=` in its URL, so the relay scrubs keys from every log line and error (a test greps for it, AC-HYG-03). The proxy covers `api.twelvedata.com` only, so agents test the socket path against recorded fixtures, and the live socket is exercised by the deployed relay |
-| **Login + password** | People only: the provider dashboard (usage, plan, key rotation) or hackathon portal | The owner's password manager | No code path, environment variable or agent needs them. If one is ever exposed, rotate the API key from the dashboard and update the Railway variable |
+| **API key** (Twelve Data) | The relay only: REST `time_series` and the price WebSocket | **Production:** the Railway service variable `TWELVE_DATA_API_KEY`. **Local:** `apps/relay/.env` (gitignored; template in `.env.example`). **Cloud agent sessions:** the environment's network secret for `api.twelvedata.com` (set on 13 Dec 2026), sent by the proxy as `Authorization: apikey …` so agents never see the value. Code that insists on a key variable gets the placeholder `proxy-injected` | The WebSocket authenticates with `?apikey=` in its URL, so the relay scrubs keys from every log line and error (a test greps for it, AC-HYG-03). The proxy covers `api.twelvedata.com` only, so agents test the socket path against recorded fixtures, and the live socket is exercised by the deployed relay |
+| **Login + password** | People only: the owner's **Twelve Data account** (dashboard: usage, plan, key rotation) | The owner's password manager | No code path, environment variable or agent needs them. If the key is ever exposed, rotate it in the dashboard and update both homes of the key |
 
 If a credential lands somewhere it should not (a commit, a log, a screenshot), rotate it. Never try to scrub it from history.
 
