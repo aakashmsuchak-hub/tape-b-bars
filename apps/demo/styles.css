@@ -23,11 +23,12 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #202936;
-  --surface: #263241;
+  /* Tape B Cloud Obsidian: the site's --bg, --panel and --line. */
+  --paper: #05060a;
+  --surface: #0d1019;
   --ink: #f5f7fb;
   --sub: #a6adbd;
-  --rule: #405062;
+  --rule: rgba(166, 188, 229, 0.16);
   --up: #21B7FF;
   --down: #9665EF;
   --warning: #ff8a36;

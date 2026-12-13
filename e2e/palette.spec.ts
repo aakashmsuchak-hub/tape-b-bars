@@ -4,7 +4,7 @@ test("Obsidian and Paper share exact colours between the interface and painted c
   await page.goto("/");
   await expect(page.locator("#change-value")).toContainText("%");
   for (const [theme, up, down, plot, surface] of [
-    ["dark", "#21B7FF", "#9665EF", "#202936", "#263241"],
+    ["dark", "#21B7FF", "#9665EF", "#05060A", "#0D1019"],
     ["light", "#1467A8", "#9B6FD6", "#FBFAF7", "#FFFFFF"],
   ] as const) {
     if (theme === "light") {

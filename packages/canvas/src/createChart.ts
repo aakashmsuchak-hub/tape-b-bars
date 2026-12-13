@@ -164,11 +164,31 @@ export function createChart(container: HTMLElement, options: ChartOptions = {}):
   headless.on("crosshair",e=>{point=e.time!==null && e.price!==null?{t:e.time,p:e.price}:null;});
   const capture={signal:controller.signal,capture:true,passive:false};
   const drawing=()=>currentOptions.tool==="trend"||currentOptions.tool==="measure";
+  // Two fingers always navigate, even with a tool selected: a second finger cancels the drawing in
+  // progress and the pinch goes to the normal touch adapter until every finger lifts.
+  let gesture=false;
+  const cancelDrawing=()=>{
+    if(pointer!==null){try{wrapper.releasePointerCapture(pointer);}catch{/* already released */}}
+    origin=null;pointer=null;headless.clearRuler();headless.setOptions({lines:currentOptions.lines??[]});
+  };
   for(const type of ["touchstart","touchmove","touchend","touchcancel"]){
-    wrapper.addEventListener(type,e=>{if(drawing()){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}},capture);
+    wrapper.addEventListener(type,e=>{
+      const touches=(e as TouchEvent).touches.length;
+      if(type==="touchstart"&&touches>=2&&drawing()&&!gesture){gesture=true;cancelDrawing();}
+      if(gesture){if(touches===0)gesture=false;return;}
+      if(drawing()){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
+    },capture);
   }
+  // One-shot measure: a finished measurement stays on screen after the tool switches back to panning,
+  // until the next press on the chart (TradingView's convention) or Escape.
+  wrapper.addEventListener("pointerdown",()=>{if(!drawing())headless.clearRuler();},capture);
+  wrapper.addEventListener("keydown",e=>{if((e as KeyboardEvent).key==="Escape")headless.clearRuler();},{signal:controller.signal});
   const handleDrawing=(e:PointerEvent)=>{
-    if(!drawing())return;
+    if(!drawing()||gesture)return;
+    if(e.type==="pointerdown"&&e.pointerType==="touch"&&pointer!==null&&pointer!==e.pointerId){
+      // Second finger: this is a pinch, not a drawing.
+      gesture=true;cancelDrawing();return;
+    }
     e.stopImmediatePropagation();
     e.preventDefault();
     const rect=wrapper.getBoundingClientRect();

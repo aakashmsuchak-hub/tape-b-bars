@@ -25,3 +25,6 @@ The owner set the product name, Tape B Bars, and asked that the Tape B Cloud typ
 
 ## Consequences
 CI guards contrast (`theme.test.ts`). Any future token change must re-run the colour-vision validator and update the table in [brand](../brand.md).
+
+## Amendment (13 Dec 2026, owner direction)
+Obsidian returns to the Tape B Cloud site's near-black: plot and page `#05060a`, raised surfaces `#0d1019`, rules `rgba(166,188,229,0.16)`. It replaces the interim blue-gray `#202936`. Candle contrast improves (up 8.95:1, down 5.21:1), and up/down colour-vision separation is unchanged (ΔE 12.6 worst case, 21.3 normal). The header wordmark uses the site's Baskerville stack, with self-hosted Libre Baskerville as the fallback and the B in `--up`.
