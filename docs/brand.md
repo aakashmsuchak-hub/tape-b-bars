@@ -2,7 +2,7 @@
 
 **Name.** *Tape B Bars*, always written in full with spaces and capitals. Package scope `@tape-b-bars/*`, script-tag global `TapeBBars`, repository `tape-b-bars`.
 
-**Source of truth.** The Tape B Cloud site (`aakashmsuchak-hub/tapeb-site`): `src/styles/global.css` (palette), `src/theme/theme.mjs` (light theme and plot tokens), `src/styles/typography-system.css` (editorial serif and type scale). The chart's tokens live in `packages/core/src/scene/theme.ts`. Change them there, and only after re-running the checks below.
+**Source of truth.** Tape B Bars uses the founder-approved palette below. The original Tape B Cloud references include `src/styles/global.css` (palette), `src/theme/theme.mjs` (light theme and plot tokens), `src/styles/typography-system.css` (editorial serif and type scale). The chart tokens live in `packages/core/src/scene/theme.ts`. Keep the CSS variables in apps/demo/styles.css in sync. The browser tests check both surfaces.
 
 ## Palette
 
@@ -12,10 +12,12 @@ Obsidian is the default. The slightly lighter blue-gray canvas keeps blue rising
 
 | Theme | Plot | Surface | Up | Down | Contrast up / down | Minimum simulated ΔE | Normal ΔE |
 |---|---|---|---|---|---|---|---|
-| Obsidian | #202936 | #263241 | #21b7ff | #9665ef | 6.48 / 3.77 | 12.6 | 21.3 |
-| Paper | #fbfaf7 | #ffffff | #1467a8 | #9b6fd6 | 5.69 / 3.57 | 9.2 | 18.2 |
+| Obsidian | #202936 | #263241 | #21B7FF | #9665EF | 6.48 / 3.77 | 12.6 | 21.3 |
+| Paper | #FBFAF7 | #FFFFFF | #1467A8 | #9B6FD6 | 5.69 / 3.57 | 9.2 | 18.2 |
 
 Checked against WCAG luminance and OKLab distance ×100 after the Machado full-severity protan, deutan and tritan simulations in linear RGB. Keep the hollow-up option as a second direction cue.
+
+Use the same directional colours for candles, wicks, the change badge, volume and histograms. Support and rising lines use blue. Resistance and falling lines use violet. The 50 and 200 candle averages use blue and violet respectively. Keep small text on solid violet legible with #101624. The plot and axis gutter use the same backgrounds as the page and raised panels.
 
 ## Typography
 

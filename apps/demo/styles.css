@@ -1,14 +1,15 @@
 :root {
   color-scheme: light;
-  --paper: #fbfaf7;
-  --surface: #fff;
+  --paper: #FBFAF7;
+  --surface: #FFFFFF;
   --ink: #242126;
   --sub: #625c55;
   --rule: #deded9;
-  --up: #1467a8;
-  --down: #654297;
-  --short: #a64730;
-  --long: #007565;
+  --up: #1467A8;
+  --down: #9B6FD6;
+  --warning: #a64730;
+  --down-ink: #101624;
+  accent-color: var(--up);
   --wash: color-mix(in srgb, var(--up) 10%, var(--surface));
   font:
     15px/1.45 Inter,
@@ -27,10 +28,9 @@
   --ink: #f5f7fb;
   --sub: #a6adbd;
   --rule: #405062;
-  --up: #21b7ff;
-  --down: #c9b1fa;
-  --short: #ff8a36;
-  --long: #65d7b9;
+  --up: #21B7FF;
+  --down: #9665EF;
+  --warning: #ff8a36;
 }
 * {
   box-sizing: border-box;
@@ -115,6 +115,9 @@ h1 {
 h1 svg {
   color: var(--up);
 }
+h1 svg .fall {
+  stroke: var(--down);
+}
 .end,
 .actions {
   margin-left: auto;
@@ -149,14 +152,33 @@ select {
   gap: 12px;
 }
 [data-tone="warn"] {
-  color: var(--short);
+  color: var(--warning);
 }
 [data-tone="live"],
 #btn-go-live {
   color: var(--up);
 }
-[data-tone="down"] {
+.direction[data-tone="down"] {
   color: var(--down);
+}
+.direction[data-tone="up"] {
+  color: var(--up);
+}
+#change-value:not(:empty) {
+  display: inline-block;
+  padding: 2px 7px;
+  margin-right: 6px;
+  border-radius: 5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#change-value[data-tone="up"] {
+  background: var(--up);
+  color: var(--paper);
+}
+#change-value[data-tone="down"] {
+  background: var(--down);
+  color: var(--down-ink);
 }
 #badge-transport:before {
   content: "";
@@ -218,13 +240,26 @@ textarea {
   border: 1px solid var(--rule);
   cursor: text;
 }
-#ma50,
-.short {
-  color: var(--short);
+#ma50::before,
+#ma200::before,
+.short::before,
+.long::before {
+  content: "";
+  display: inline-block;
+  width: 15px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+  background: var(--up);
 }
-#ma200,
-.long {
-  color: var(--long);
+#ma200::before,
+.long::before {
+  background: var(--down);
+}
+#ma50[aria-pressed="true"],
+#ma200[aria-pressed="true"] {
+  color: var(--ink);
 }
 .info {
   min-height: 48px;
