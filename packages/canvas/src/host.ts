@@ -18,12 +18,10 @@ export interface BrowserScheduler extends Scheduler {
 }
 
 export function createBrowserScheduler(): BrowserScheduler {
-  const frames = new Map<number, number | ReturnType<typeof setTimeout>>();
+  const frames = new Map<number, { readonly kind: "raf" | "timer"; readonly handle: number | ReturnType<typeof setTimeout> }>();
   const timers = new Map<number, ReturnType<typeof setTimeout>>();
   let nextId = 1;
   let localPending = 0;
-
-  const hasRaf = typeof requestAnimationFrame === "function" && typeof cancelAnimationFrame === "function";
 
   function dec(): void {
     if (localPending > 0) localPending--;
@@ -41,6 +39,7 @@ export function createBrowserScheduler(): BrowserScheduler {
       globalActiveHandles++;
       let active = true;
 
+      const hasRaf = typeof requestAnimationFrame === "function" && typeof cancelAnimationFrame === "function";
       if (hasRaf) {
         const rafId = requestAnimationFrame((ts) => {
           if (!active) return;
@@ -49,7 +48,7 @@ export function createBrowserScheduler(): BrowserScheduler {
           dec();
           cb(ts);
         });
-        frames.set(id, rafId);
+        frames.set(id, { kind: "raf", handle: rafId });
       } else {
         const timerId = setTimeout(() => {
           if (!active) return;
@@ -58,19 +57,19 @@ export function createBrowserScheduler(): BrowserScheduler {
           dec();
           cb(Date.now());
         }, 16);
-        frames.set(id, timerId);
+        frames.set(id, { kind: "timer", handle: timerId });
       }
 
       return () => {
         if (!active) return;
         active = false;
-        const handle = frames.get(id);
+        const entry = frames.get(id);
         frames.delete(id);
-        if (handle !== undefined) {
-          if (hasRaf && typeof handle === "number") {
-            cancelAnimationFrame(handle);
+        if (entry !== undefined) {
+          if (entry.kind === "raf" && typeof cancelAnimationFrame === "function") {
+            cancelAnimationFrame(entry.handle as number);
           } else {
-            clearTimeout(handle);
+            clearTimeout(entry.handle);
           }
           dec();
         }
@@ -105,12 +104,12 @@ export function createBrowserScheduler(): BrowserScheduler {
     },
 
     cancelAll(): void {
-      for (const [id, handle] of frames) {
+      for (const [id, entry] of frames) {
         frames.delete(id);
-        if (hasRaf && typeof handle === "number") {
-          cancelAnimationFrame(handle);
+        if (entry.kind === "raf" && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(entry.handle as number);
         } else {
-          clearTimeout(handle);
+          clearTimeout(entry.handle);
         }
         dec();
       }

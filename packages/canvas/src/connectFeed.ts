@@ -17,16 +17,8 @@ import {
   type FeedConnection,
   type Scheduler,
 } from "@tape-b-bars/core";
+import { createBrowserScheduler } from "./host.js";
 import { createBrowserHistoryRequester, createBrowserSocketFactory } from "./wsTransport.js";
-
-const FALLBACK_FRAME_MS = 16;
-
-function currentHighResMs(): number {
-  if (typeof performance !== "undefined" && typeof performance.now === "function") {
-    return performance.now();
-  }
-  return Date.now();
-}
 
 /**
  * Counting `Scheduler` using `requestAnimationFrame`/`cancelAnimationFrame` in
@@ -34,97 +26,7 @@ function currentHighResMs(): number {
  * `setTimeout`/`clearTimeout` for one-shot timers.
  */
 export function createCountingScheduler(): Scheduler {
-  let pendingCount = 0;
-
-  const requestFrame: Scheduler["requestFrame"] = (cb) => {
-    let active = true;
-    pendingCount++;
-
-    if (typeof requestAnimationFrame === "function" && typeof cancelAnimationFrame === "function") {
-      let rafId: ReturnType<typeof requestAnimationFrame>;
-      try {
-        rafId = requestAnimationFrame((frameTimeMs: number) => {
-          if (!active) return;
-          active = false;
-          pendingCount = Math.max(0, pendingCount - 1);
-          cb(frameTimeMs);
-        });
-      } catch (err) {
-        if (active) {
-          active = false;
-          pendingCount = Math.max(0, pendingCount - 1);
-        }
-        throw err;
-      }
-
-      return () => {
-        if (!active) return;
-        active = false;
-        pendingCount = Math.max(0, pendingCount - 1);
-        cancelAnimationFrame(rafId);
-      };
-    }
-
-    let timerId: ReturnType<typeof setTimeout>;
-    try {
-      timerId = setTimeout(() => {
-        if (!active) return;
-        active = false;
-        pendingCount = Math.max(0, pendingCount - 1);
-        cb(currentHighResMs());
-      }, FALLBACK_FRAME_MS);
-    } catch (err) {
-      if (active) {
-        active = false;
-        pendingCount = Math.max(0, pendingCount - 1);
-      }
-      throw err;
-    }
-
-    return () => {
-      if (!active) return;
-      active = false;
-      pendingCount = Math.max(0, pendingCount - 1);
-      clearTimeout(timerId);
-    };
-  };
-
-  const setTimer: Scheduler["setTimer"] = (ms, cb) => {
-    const delayMs = Number.isFinite(ms) ? Math.max(0, ms) : 0;
-    let active = true;
-    pendingCount++;
-
-    let timerId: ReturnType<typeof setTimeout>;
-    try {
-      timerId = setTimeout(() => {
-        if (!active) return;
-        active = false;
-        pendingCount = Math.max(0, pendingCount - 1);
-        cb();
-      }, delayMs);
-    } catch (err) {
-      if (active) {
-        active = false;
-        pendingCount = Math.max(0, pendingCount - 1);
-      }
-      throw err;
-    }
-
-    return () => {
-      if (!active) return;
-      active = false;
-      pendingCount = Math.max(0, pendingCount - 1);
-      clearTimeout(timerId);
-    };
-  };
-
-  return {
-    requestFrame,
-    setTimer,
-    get pending(): number {
-      return pendingCount;
-    },
-  };
+  return createBrowserScheduler();
 }
 
 function createWallClock(): Clock {
