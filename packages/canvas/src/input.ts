@@ -106,6 +106,8 @@ export function attachInputAdapters(cfg: InputAdapterConfig): void {
           }
         } else if (dragMode === "pan") {
           chart.dispatch({ kind: "panBy", dx, dy });
+          // Keep the crosshair and readout on the candle under the pointer, not where the drag began.
+          chart.dispatch({ kind: "hover", x: pos.x, y: pos.y });
         }
         return;
       }

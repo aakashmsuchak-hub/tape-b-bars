@@ -4,7 +4,7 @@ test("Obsidian and Paper share exact colours between the interface and painted c
   await page.goto("/");
   await expect(page.locator("#change-value")).toContainText("%");
   for (const [theme, up, down, plot, surface] of [
-    ["dark", "#21B7FF", "#9665EF", "#202936", "#263241"],
+    ["dark", "#21B7FF", "#9665EF", "#05060A", "#0D1019"],
     ["light", "#1467A8", "#9B6FD6", "#FBFAF7", "#FFFFFF"],
   ] as const) {
     if (theme === "light") {
@@ -25,7 +25,7 @@ test("Obsidian and Paper share exact colours between the interface and painted c
         colors.add((pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!);
       }
       const palette = [
-        hex(style("h1 svg").color), hex(style("h1 .fall").stroke),
+        hex(style(".wordmark__b").color), style("html").getPropertyValue("--down").trim().toUpperCase(),
         hex(style("html").backgroundColor), hex(style("#options").backgroundColor),
       ];
       return palette.map(color => colors.has(parseInt(color.slice(1), 16)) ? color : "missing from chart");

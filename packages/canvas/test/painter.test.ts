@@ -102,3 +102,28 @@ describe("Canvas2D painter & backing store (WS5)", () => {
     expect(ops.filter((o) => o === "save").length).toBe(ops.filter((o) => o === "restore").length);
   });
 });
+
+describe("candle colours (blue rises, violet falls)", () => {
+  it("fills a rising candle with the up colour and a falling one with the down colour", () => {
+    const fills: string[] = [];
+    const { ctx } = createMockCtx();
+    (ctx as unknown as { fillRect: (...a: number[]) => void }).fillRect = (x: number) =>
+      fills.push(`${String(ctx.fillStyle)}@${x < 45 ? "rising" : "falling"}`);
+    // y pixels grow downward: candle 0 rises (close y 80 above open y 120), candle 1 falls.
+    const candles: Primitive = {
+      op: "candles",
+      x: new Float64Array([30, 60]),
+      open: new Float64Array([120, 80]),
+      high: new Float64Array([70, 70]),
+      low: new Float64Array([130, 130]),
+      close: new Float64Array([80, 120]),
+      bodyWidth: 8,
+      up: DARK_THEME.up,
+      down: DARK_THEME.down,
+      wickUp: DARK_THEME.upWick,
+      wickDown: DARK_THEME.downWick,
+    };
+    paintLayer(ctx, [candles], 1, 200, 200);
+    expect(fills.sort()).toEqual([`${DARK_THEME.up}@rising`, `${DARK_THEME.down}@falling`].sort());
+  });
+});

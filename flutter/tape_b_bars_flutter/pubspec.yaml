@@ -1,0 +1,23 @@
+name: tape_b_bars_flutter
+description: >-
+  Flutter host for tape_b_bars_core: a CustomPainter for the display list, gestures mapped to the
+  core's intents, a Ticker-driven fling, and a client for the Tape B Bars relay (protocol v1).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  tape_b_bars_core:
+    path: ../tape_b_bars_core
+  http: ^1.2.0
+  web_socket_channel: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

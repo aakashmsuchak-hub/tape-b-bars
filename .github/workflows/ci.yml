@@ -31,3 +31,30 @@ jobs:
         run: npm run build
       - name: Performance and viewport-bounded work benchmarks
         run: npm run bench
+
+  flutter:
+    # The Dart port runs the same fixtures/conformance/** vectors as the TypeScript core (ADR 0017).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - name: Dart core - analyze and conformance tests
+        working-directory: flutter/tape_b_bars_core
+        run: |
+          dart pub get
+          dart analyze --fatal-infos
+          dart test
+      - name: Flutter host - analyze and widget/parity tests
+        working-directory: flutter/tape_b_bars_flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Example app builds for the web
+        working-directory: flutter/tape_b_bars_flutter/example
+        run: flutter build web --release --no-wasm-dry-run

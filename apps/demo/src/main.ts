@@ -151,7 +151,9 @@ function initDemo(): void {
   const stopFeedback = movementFeedback(container, $("sound"), $("haptic"));
   function guidance() {
     $("hint").textContent =
-      tool === "measure"
+      tool === "move" && rulerDetail.textContent
+        ? "Click the chart or press Esc to clear the measurement."
+        : tool === "measure"
         ? "Drag between two candles to compare the move with recent volatility."
         : tool === "trend"
           ? "Drag between two points to draw a line."
@@ -294,6 +296,8 @@ function initDemo(): void {
     candleStyle: "solid",
     wheel: "zoom",
     touchScroll: "vertical",
+    // Larger candles than the library default on laptops and desktops; phones keep more history in view.
+    barSpacing: window.innerWidth < 600 ? 10 : 14,
     integrityOverlay: false,
     panel,
     onReadout: readout,
@@ -394,7 +398,20 @@ function initDemo(): void {
         " · Revised close from " + money(ev.revision.provisional.c) + " to " + money(ev.revision.final.c),
       );
   });
+  // The chart clears a finished measurement on the next press or Escape; clear its summary with it.
+  const clearRulerDetail = () => {
+    if (tool === "move" && rulerDetail.textContent) {
+      rulerDetail.textContent = "";
+      guidance();
+    }
+  };
+  container.addEventListener("pointerdown", clearRulerDetail);
+  container.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") clearRulerDetail();
+  });
   chart.on("measure", (m) => {
+    // One-shot tool: back to panning; the finished measurement stays until the next click or Escape.
+    if (tool === "measure") chooseTool("move");
     const change =
       (m.change >= 0 ? "Up " : "Down ") +
       money(Math.abs(m.change)) +
@@ -415,6 +432,7 @@ function initDemo(): void {
       (m.status === "same-slot" ? "" : change) +
       context +
       (m.gapSlots ? " Missing intervals · " + m.gapSlots : "");
+    guidance();
   });
 
   function startLiveFeed(): void {

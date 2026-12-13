@@ -8,11 +8,11 @@
 
 ### Tape B Obsidian and Paper
 
-Obsidian is the default. The slightly lighter blue-gray canvas keeps blue rising candles and violet falling candles distinct. Paper is available in chart settings.
+Obsidian is the default and matches the Tape B Cloud site: page and plot `#05060a`, raised panels `#0d1019` (the site's `--bg`, `--panel` and `--plot-paper`). An interim blue-gray canvas (`#202936`) was replaced at the owner's direction on 13 Dec 2026; on near-black the candles gain contrast (up 8.95:1, down 5.21:1) and their colour-vision separation is unchanged. Paper is available in chart settings.
 
 | Theme | Plot | Surface | Up | Down | Contrast up / down | Minimum simulated ΔE | Normal ΔE |
 |---|---|---|---|---|---|---|---|
-| Obsidian | #202936 | #263241 | #21B7FF | #9665EF | 6.48 / 3.77 | 12.6 | 21.3 |
+| Obsidian | #05060A | #0D1019 | #21B7FF | #9665EF | 8.95 / 5.21 | 12.6 | 21.3 |
 | Paper | #FBFAF7 | #FFFFFF | #1467A8 | #9B6FD6 | 5.69 / 3.57 | 9.2 | 18.2 |
 
 Checked against WCAG luminance and OKLab distance ×100 after the Machado full-severity protan, deutan and tritan simulations in linear RGB. Keep the hollow-up option as a second direction cue.

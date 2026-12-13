@@ -44,6 +44,8 @@ Each criterion is testable. **Status** is updated by the PR that satisfies it. �
 | AC-ARCH-02 | Core has zero runtime dependencies | Purity script (non-relative imports fail) | All | ✅ |
 | AC-ARCH-03 | Headless chart produces the same scene as the browser for the same inputs | `headless.test.ts` scene snapshots + `painter.test.ts` | WS4, WS5 | ✅ |
 | AC-ARCH-04 | Behaviour is specified by language-neutral fixtures | `fixtures/conformance/{series,calendars,scales,viewport,analytics}/` + `fixtures/twelvedata/` | WS10 | ✅ |
+| AC-ARCH-05 | A Flutter port passes the same conformance fixtures as the TypeScript core | `flutter/tape_b_bars_core/test/conformance_test.dart` (32 Dart tests) | Flutter | ✅ |
+| AC-ARCH-06 | Flutter paints a scene built by the TypeScript engine with correct colours and geometry | `flutter/tape_b_bars_flutter/test/painter_parity_test.dart` | Flutter | ✅ |
 
 ## Product judgment, UX and differentiators
 

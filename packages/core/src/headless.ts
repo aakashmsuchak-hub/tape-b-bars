@@ -164,6 +164,8 @@ class HeadlessChartImpl implements HeadlessChart {
   #crosshair: CrosshairEvent | null = null;
   #ruler: RulerRenderState | null = null;
   #rulerOriginSlot: number | null = null;
+  /** A measurement the user completed. It survives the switch back to panning (one-shot tools). */
+  #rulerFinished = false;
 
   #dirtyBase = true;
   #dirtyOverlay = true;
@@ -865,6 +867,7 @@ class HeadlessChartImpl implements HeadlessChart {
     const anchorSlot = lastBar !== undefined ? entry.calendar.slotOf(lastBar.t) : nowSlot;
     this.#viewport = createInitialViewport(anchorSlot, {
       priceMode: this.#options.priceMode ?? this.#viewport.priceMode,
+      ...(this.#options.barSpacing !== undefined ? { barSpacing: this.#options.barSpacing } : {}),
     });
     this.#fitConeWhitespace();
 
@@ -1288,7 +1291,11 @@ class HeadlessChartImpl implements HeadlessChart {
 
   setOptions(options: ChartOptions): void {
     if (this.#destroyed) return;
-    if(options.tool!==undefined && this.#options.tool!==options.tool)this.clearRuler();
+    // One-shot tools: switching back to panning keeps a finished measurement on screen; choosing a tool
+    // (or abandoning one mid-drag) clears it.
+    if (options.tool !== undefined && this.#options.tool !== options.tool && (options.tool !== "move" || !this.#rulerFinished)) {
+      this.clearRuler();
+    }
     if(options.ma50!==undefined||options.ma200!==undefined)this.#allowAutoscaleContract=true;
     const prevMode = this.#viewport.priceMode;
     this.#options = { ...this.#options, ...options };
@@ -1469,6 +1476,7 @@ class HeadlessChartImpl implements HeadlessChart {
         : undefined;
     const measurement = measureMove(entry.store, entry.calendar, slot, slot, undefined, excludeFormingSlot);
     this.#rulerOriginSlot = slot;
+    this.#rulerFinished = false;
     this.#ruler = {
       fromSlot: measurement.fromSlot,
       toSlot: measurement.toSlot,
@@ -1512,6 +1520,7 @@ class HeadlessChartImpl implements HeadlessChart {
   finishRuler(): MoveMeasurement | null {
     if (this.#destroyed || this.#ruler === null) return null;
     const measurement = this.#ruler.measurement;
+    this.#rulerFinished = true;
     this.#emit("measure", measurement);
     this.#invalidate(false, true);
     return measurement;
@@ -1519,6 +1528,7 @@ class HeadlessChartImpl implements HeadlessChart {
 
   clearRuler(): void {
     if (this.#destroyed) return;
+    this.#rulerFinished = false;
     if (this.#ruler !== null || this.#rulerOriginSlot !== null) {
       this.#ruler = null;
       this.#rulerOriginSlot = null;

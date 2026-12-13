@@ -303,3 +303,22 @@ describe("cone on narrow plots", () => {
     expect(t.some((x) => /^σ [\d.]+%\/bar · no drift$/.test(x))).toBe(true);
   });
 });
+
+describe("initial candle width option", () => {
+  it("starts a series at the requested bar spacing (clamped), and defaults to 10", () => {
+    const bars = walk(200);
+    const now = (bars[199]!.t + 60) * 1000 + 10_000;
+    const widthOf = (opts: object) => {
+      const chart = createHeadlessChart(host(now), opts);
+      chart.resize(960, 540);
+      const key = chart.setSeries(BTC);
+      chart.mergeHistory(key, { bars, asOf: now });
+      const c = chart.renderNow().layers.base!.find((p) => p.op === "candles");
+      if (c?.op !== "candles") throw new Error("no candles");
+      return { spacing: c.x[c.x.length - 1]! - c.x[c.x.length - 2]!, body: c.bodyWidth };
+    };
+    expect(widthOf({}).spacing).toBeCloseTo(10, 6);
+    expect(widthOf({ barSpacing: 14 })).toEqual({ spacing: expect.closeTo(14, 6), body: 10 });
+    expect(widthOf({ barSpacing: 500 }).spacing).toBeCloseTo(80, 6);
+  });
+});

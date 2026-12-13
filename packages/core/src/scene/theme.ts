@@ -107,8 +107,9 @@ function marketColors({ up, down }: typeof obsidian) {
 /** Tape B Cloud dark ("obsidian"): blue rises, violet falls. */
 export const DARK_THEME: ChartTheme = {
   id: "dark",
-  background: "#202936",
-  surface: "#263241",
+  // Tape B Cloud Obsidian (tapeb-site --bg / --panel and --plot-paper).
+  background: "#05060a",
+  surface: "#0d1019",
   grid: "rgba(166,188,229,0.08)",
   gridStrong: "rgba(166,188,229,0.16)",
   axisLine: "rgba(33,183,255,0.28)",
