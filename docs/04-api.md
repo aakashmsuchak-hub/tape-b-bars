@@ -43,6 +43,17 @@ chart.replaceHistory(key, bars);                                  // explicit re
 chart.destroy();                                                  // emits "destroy", then releases everything
 ```
 
+### Volatility analysis (σ ruler + expected-move cone, ADR 0016)
+
+```ts
+chart.setOptions({ tool: "measure" });                    // σ ruler: drag to measure; emits "measure"
+chart.setOptions({ cone: true });                         // expected-move cone, 20 slots ahead
+chart.setOptions({ cone: { horizon: 50 } });              // longer look-ahead (2–500 slots, session time)
+chart.setOptions({ cone: { anchorTime: t, horizon: 30 } });   // pin to a past bar; first 2σ breach is marked
+chart.setOptions({ cone: { withRuler: false } });         // live cone only, no cone under the ruler
+chart.setOptions({ cone: false });
+```
+
 ### Two integration levels
 
 - **Low level (above).** The integrator owns the transport and pushes data. This is what a judge's test harness uses: no network needed, every edge case scriptable.

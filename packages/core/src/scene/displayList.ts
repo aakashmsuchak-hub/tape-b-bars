@@ -31,6 +31,8 @@ export type Primitive =
       readonly points: Float64Array;
       readonly stroke: Color;
       readonly width: number;
+      /** Dash pattern in px along the path. Empty or omitted = solid. */
+      readonly dash?: readonly number[];
     }
   | {
       readonly op: "area";
@@ -39,6 +41,11 @@ export type Primitive =
       /** Interleaved lower boundary x,y pairs, left to right. */
       readonly lower: Float64Array;
       readonly fill: Color;
+      /**
+       * Optional horizontal fade: `fill` at the leftmost x, blending linearly to `fadeTo` at the rightmost.
+       * Hosts map it to a linear gradient (Canvas2D createLinearGradient, Flutter LinearGradient shader).
+       */
+      readonly fadeTo?: Color;
     }
   /**
    * Batched candles: one primitive per colour run keeps draw calls low.

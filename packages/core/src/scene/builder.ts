@@ -1,5 +1,6 @@
 import type {ChartOptions} from "../api.js";
 import {drawStudies} from "./studies.js";
+import { drawLiveCone, drawRulerCone } from "./cone.js";
 /**
  * Pure CSS-pixel display-list scene builder (WS4, ADR 0001, ADR 0005).
  *
@@ -375,6 +376,9 @@ function buildBaseLayer(input: SceneBuildInput): Primitive[] {
       emitGapPrimitives(out, input, from, to, bodyWidth);
     }
 
+    // D2 expected-move cone, under the candles so the forming bar is drawn on top of it (ADR 0016)
+    drawLiveCone(out, input);
+
     // Batched candles primitive
     const count = visibleBars.length;
     if (count > 0) {
@@ -741,7 +745,8 @@ function buildOverlayLayer(input: SceneBuildInput): Primitive[] {
     }
   }
 
-  // 3. D2 σ Ruler (NEVER includes any probability)
+  // 3. D2 σ Ruler (NEVER includes any probability), with the cone it implies drawn beneath it
+  drawRulerCone(out, input);
   if (ruler !== null && plot.w > 0 && plot.h > 0) {
     const xA = plot.x + timeScale.slotToX(ruler.fromSlot);
     const xB = plot.x + timeScale.slotToX(ruler.toSlot);
@@ -795,7 +800,7 @@ function buildOverlayLayer(input: SceneBuildInput): Primitive[] {
     out.push({ op: "rect", x: xB - 3, y: yB - 3, w: 6, h: 6, fill: theme.accent });
     out.push({ op: "unclip" });
 
-    const summary = priceFormat.usd?formatPrice(ruler.measurement.change,priceFormat)+" · "+ruler.measurement.bars+" intervals":formatRulerSummary(ruler.measurement, priceFormat.precision);
+    const summary = priceFormat.usd?formatPrice(ruler.measurement.change,priceFormat)+" · "+ruler.measurement.bars+" intervals"+(ruler.measurement.status==="ok"&&Number.isFinite(ruler.measurement.zScore)?" · "+ruler.measurement.zScore.toFixed(1)+"σ":""):formatRulerSummary(ruler.measurement, priceFormat.precision);
     const pillX = clamp((xA + xB) * 0.5, plot.x + 80, Math.max(plot.x + 80, plot.x + plot.w - 80));
     const pillY = clamp(Math.min(yA, yB) - 18, plot.y + 30, Math.max(plot.y + 30, plot.y + plot.h - 16));
     out.push({

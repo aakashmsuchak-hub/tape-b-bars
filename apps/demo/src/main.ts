@@ -205,6 +205,27 @@ function initDemo(): void {
     lines = lines.slice(0, -1);
     chooseTool("move");
   };
+  // Volatility feature: σ ruler (Measure) + expected-move cone, one estimator (ADR 0016).
+  const cone = { on: false, horizon: 20 };
+  const applyCone = () => {
+    $("cone-toggle").setAttribute("aria-pressed", String(cone.on));
+    $("cone-toggle").textContent = cone.on ? "Hide expected range" : "Show expected range";
+    $("volatility-button").setAttribute("aria-pressed", String(cone.on));
+    for (const b of $("cone-horizon").querySelectorAll("button"))
+      b.setAttribute("aria-pressed", String(Number(b.dataset.h) === cone.horizon));
+    chart.setOptions({ cone: cone.on ? { horizon: cone.horizon } : false });
+  };
+  $("cone-toggle").onclick = () => {
+    cone.on = !cone.on;
+    applyCone();
+  };
+  for (const b of $("cone-horizon").querySelectorAll("button")) {
+    b.onclick = () => {
+      cone.horizon = Number(b.dataset.h);
+      cone.on = true;
+      applyCone();
+    };
+  }
   for (const id of ["ma50", "ma200"] as const) {
     $(id).onclick = () => {
       studies[id] = !studies[id];

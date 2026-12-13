@@ -14,6 +14,7 @@ import {forStore,structure} from "./analytics/studies.js";
 import type { MoveMeasurement } from "./analytics/contracts.js";
 import { computeGapRanges, type CoverageRecord, findGapAtTime, type TimeRange } from "./analytics/gaps.js";
 import { measureMove } from "./analytics/ruler.js";
+import { formingSlotOf, liveConeOrigin, projectCone, resolveConeOption } from "./analytics/cone.js";
 import type {
   ChartApi,
   ChartDigest,
@@ -43,6 +44,7 @@ import {
   anchorSwitchViewport,
   computeAutoscale,
   createInitialViewport,
+  DEFAULT_RIGHT_OFFSET,
   reduceViewport,
   stepFling,
   type ViewportContext,
@@ -188,6 +190,7 @@ class HeadlessChartImpl implements HeadlessChart {
   constructor(host: Host, options: ChartOptions = {}) {
     this.#host = host;
     this.#options = { ...options };
+    if (options.cone !== undefined) this.#fitConeWhitespace();
     if (options.priceMode !== undefined) {
       this.#viewport = { ...this.#viewport, priceMode: options.priceMode };
     }
@@ -429,6 +432,26 @@ class HeadlessChartImpl implements HeadlessChart {
           const values=forStore(store);
           for(const v of [this.#options.ma50?values.ma50[i]:undefined,this.#options.ma200?values.ma200[i]:undefined]){
             if(v!==undefined && Number.isFinite(v)){dataMin=Math.min(dataMin,v);dataMax=Math.max(dataMax,v);}
+          }
+        }
+      }
+    }
+
+    // The expected-move cone is part of the picture: its visible 2σ band joins autoscale (as studies do),
+    // so both bands keep their shape instead of being clipped. Memoised; no estimator work on pan or zoom.
+    const cone = resolveConeOption(this.#options.cone);
+    if (cone !== null && Number.isFinite(dataMin)) {
+      const origin = liveConeOrigin(store, calendar, entry.timeframe, cone.anchorTime);
+      if (origin !== null) {
+        const p = projectCone(store, calendar, entry.timeframe, origin, cone.horizon, undefined, formingSlotOf(store, calendar));
+        const outer = p.cone?.bands[p.cone.bands.length - 1];
+        if (outer !== undefined) {
+          for (let k = 0; k < outer.points.length; k += 3) {
+            const slot = outer.points[k]!;
+            if (slot < from) continue;
+            if (slot > to) break;
+            if (outer.points[k + 1]! > dataMax) dataMax = outer.points[k + 1]!;
+            if (outer.points[k + 2]! < dataMin) dataMin = outer.points[k + 2]!;
           }
         }
       }
@@ -843,6 +866,7 @@ class HeadlessChartImpl implements HeadlessChart {
     this.#viewport = createInitialViewport(anchorSlot, {
       priceMode: this.#options.priceMode ?? this.#viewport.priceMode,
     });
+    this.#fitConeWhitespace();
 
     const to = entry.calendar.timeOf(nowSlot);
     const from = entry.calendar.timeOf(nowSlot - (INITIAL_HISTORY_BARS - 1));
@@ -1268,12 +1292,39 @@ class HeadlessChartImpl implements HeadlessChart {
     if(options.ma50!==undefined||options.ma200!==undefined)this.#allowAutoscaleContract=true;
     const prevMode = this.#viewport.priceMode;
     this.#options = { ...this.#options, ...options };
+    if (options.cone !== undefined) this.#fitConeWhitespace();
     if (options.priceMode !== undefined && options.priceMode !== prevMode) {
       this.#viewport = { ...this.#viewport, priceMode: options.priceMode, priceRange: null };
       this.#priceRangeCurrent = null;
       this.#allowAutoscaleContract = true;
     }
     this.#invalidate(true, true);
+  }
+
+  /**
+   * The live cone projects into future slots, so the live edge keeps room for it: horizon + 3 slots,
+   * capped at 45% of the plot (35% on phones) so the chart stays a chart. Pinned cones sit over history and need none.
+   * Turning the cone off restores the default right offset. Only the offset changes; a user who has
+   * scrolled away from the live edge keeps their place.
+   */
+  #fitConeWhitespace(): void {
+    const cone = resolveConeOption(this.#options.cone);
+    let offset = DEFAULT_RIGHT_OFFSET;
+    if (cone !== null && cone.anchorTime === undefined) {
+      const horizon = cone.horizon;
+      const plotW = this.layout().plot.w;
+      // Phones keep more of the screen for candles.
+      const share = plotW > 0 && plotW < 480 ? 0.35 : 0.45;
+      const cap = plotW > 0 ? Math.floor((plotW * share) / this.#viewport.barSpacing) : horizon + 3;
+      offset = Math.max(DEFAULT_RIGHT_OFFSET, Math.min(horizon + 3, cap));
+    }
+    const delta = offset - this.#viewport.rightOffsetSlots;
+    if (delta === 0) return;
+    this.#viewport = {
+      ...this.#viewport,
+      rightOffsetSlots: offset,
+      rightSlot: this.#viewport.followLive ? this.#viewport.rightSlot + delta : this.#viewport.rightSlot,
+    };
   }
 
   resize(width?: number, height?: number): void {
@@ -1288,6 +1339,7 @@ class HeadlessChartImpl implements HeadlessChart {
       changed = true;
     }
     if (changed) {
+      this.#fitConeWhitespace();
       this.#invalidate(true, true);
     }
   }

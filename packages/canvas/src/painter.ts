@@ -196,6 +196,8 @@ export function paintLayer(
         ctx.save();
         ctx.strokeStyle = p.stroke;
         ctx.lineWidth = p.width;
+        ctx.lineJoin = "round";
+        if (p.dash !== undefined && p.dash.length > 0) ctx.setLineDash(p.dash as number[]);
         ctx.beginPath();
         ctx.moveTo(p.points[0]!, p.points[1]!);
         for (let k = 2; k < p.points.length - 1; k += 2) {
@@ -208,7 +210,16 @@ export function paintLayer(
 
       case "area": {
         if (p.upper.length < 4 || p.lower.length < 4) break;
-        ctx.fillStyle = p.fill;
+        if (p.fadeTo !== undefined) {
+          const x0 = Math.min(p.upper[0]!, p.lower[0]!);
+          const x1 = Math.max(p.upper[p.upper.length - 2]!, p.lower[p.lower.length - 2]!);
+          if (x1 > x0) {
+            const g = ctx.createLinearGradient(x0, 0, x1, 0);
+            g.addColorStop(0, p.fill);
+            g.addColorStop(1, p.fadeTo);
+            ctx.fillStyle = g;
+          } else ctx.fillStyle = p.fill;
+        } else ctx.fillStyle = p.fill;
         ctx.beginPath();
         ctx.moveTo(p.upper[0]!, p.upper[1]!);
         for (let k = 2; k < p.upper.length - 1; k += 2) {

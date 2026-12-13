@@ -83,7 +83,7 @@ Selection test for a differentiator: (a) it solves a real analytical or visual p
 
 **Lead the demo with it.** The question it answers is "can I trust this candle?". It is shown on the main chart, not only in a diagnostics console.
 
-### D2 · σ ruler (committed) and expected-move cone (conditional)
+### D2 · Volatility analysis: σ ruler and expected-move cone (committed; ADR 0016)
 
 **Pain.** "Is this move big?" depends on the instrument's current volatility. A 1.2% move is noise in a crypto pair and a shock in a utility stock. TradingView's measure tool answers in points, %, bars and time ◐; volatility-normalised analysis needs scripts and mental arithmetic.
 
@@ -92,7 +92,7 @@ Selection test for a differentiator: (a) it solves a real analytical or visual p
 - **Edge cases are statuses, not numbers:** `insufficient data` (< 30 returns), `zero volatility`, `same slot`.
 - **No probability.** A move the user picked after the fact is a selected sample, so a tail probability would not be calibrated. The first draft had one; we dropped it.
 
-**Expected-move cone (conditional: only if time allows).** ±1σ and ±2σ lognormal bands (`P·e^{±kσ√n}`) projected into future slots, from a **pinned** origin. A cone that re-anchored on every tick could never show a breach of its original forecast. Pinning lets the chart mark the first close outside it. Future slots respect the session calendar.
+**Expected-move cone (committed, ADR 0016).** The prospective half of the same feature, from the same σ: driftless lognormal ±1σ and ±2σ bands (`P·e^{±kσ√n}`) over session slots. It follows the last completed bar, or is pinned to a past bar so later closes can visibly breach the original forecast. While measuring, a cone is drawn from the ruler's start, so the ruler's z-score is visible as a position between the bands. Neutral silver, flat median, "no drift assumed" on screen: uncertainty, never direction.
 
 **Why it is ours.** Both use one estimator over the store's closes and the calendar's slots. Cost: about 150 lines of math in core plus scene layers.
 
