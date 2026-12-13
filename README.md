@@ -7,8 +7,6 @@ A lean, portable, real-time financial charting engine, built from scratch for th
 - **Predictable live data.** Bars are a *set function* of their inputs, so duplicates and out-of-order updates cannot change the result. Gaps are explicit. Reconnects resync and converge.
 - **Two things other charts do not do.** An integrity overlay that shows gaps, revisions and staleness, and a volatility-aware σ ruler with an expected-move cone.
 
-> **Production:** this build supersedes the first Tape B Bars deployment at `tape-b-bars-production.up.railway.app`, which keeps serving until the cutover in [docs/08](docs/08-deploy-and-demo.md).
-
 > **Status: implemented.** Pure-TS core (`createHeadlessChart`, calendars, scales, viewport reducer, integrity gaps, σ ruler, feed driver), Canvas2D browser host (`createChart`, `connectFeed`), Node 22 Twelve Data/simulator relay, Tape B Cloud demo app, embeds, benchmarks, and Playwright/CDP e2e tests are implemented and verified.
 
 ## Read in this order
