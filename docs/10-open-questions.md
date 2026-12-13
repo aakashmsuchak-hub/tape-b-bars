@@ -9,7 +9,7 @@
 | A3 | The repo will be made public for judging (created private) | Owner flips visibility |
 | A4 | A Flutter port is future work; we must *enable* it, not ship it | A minimal Dart port of `resolve.ts` plus fixtures is about 1 day |
 | A5 | Crypto (BTC/USD, ETH/USD) is the live demo instrument; equities are closed at weekends | Swap symbols in config |
-| A6 | ~~Railway hosting~~ **Confirmed:** this build replaces the `tape-b-bars-production` Railway service (ADR 0012) | – |
+| A6 | ~~Railway hosting~~ **Confirmed and live:** the `tape-b-bars-production` Railway service deploys this repo's `main` on every merge (Railway commit statuses; see [08](08-deploy-and-demo.md)) | – |
 
 ## External dependencies
 
@@ -27,15 +27,16 @@
 | Q2 | Submission rules. **Partly resolved:** transcripts are due by 19:12 (see [00](00-brief.md)). Still open: how the code and demo are submitted, and repo visibility | Owner | Yes |
 | Q3 | Twelve Data `day_volume` cadence and reset time for equities; whether 1h bars for US equities anchor at 09:30 or 09:00 ET | WS7 (probe the API) | No |
 | Q4 | Display-list encoding: plain objects vs packed `Float64Array` command buffer | WS4 + WS5 by benchmark | No (types hide it) |
-| Q5 | ~~Relationship to the first build~~ **Resolved:** Tape B Bars (this repo) supersedes `tape-b-bars-production`. Cutover plan in [08](08-deploy-and-demo.md) and ADR 0012 | Owner | – |
+| Q5 | ~~Relationship to the first build~~ **Resolved and done:** Tape B Bars (this repo) serves `tape-b-bars-production`; cutover observed from the PR #5 merge onward | – | – |
 | Q6 | Exact session definitions: forex weekly open and close; US equity holidays and half-days (data source for the holiday list) | WS2 | No |
 | Q7 | Plugin seam shape (`addLayer`) | WS4 | No |
 | Q8 | `setTimeframe` when new-timeframe history arrives after the switch: show an empty slot range with a loading state, or keep old bars until ready? Leaning: keep the anchor, show a skeleton for ≤ 300 ms | WS3 | No |
 | Q9 | ~~Product name~~ **Resolved:** Tape B Bars, with Tape B Cloud typography and palette ([brand](brand.md)). Repo rename to `tape-b-bars` is pending: GitHub settings writes are blocked from agent sessions, so the owner renames it in Settings | Owner | No |
 | Q11 | ~~What the issued credentials unlock~~ **Resolved:** login and password are the owner's Twelve Data account (human only). The API key is the Twelve Data key: the session network secret for `api.twelvedata.com`, and the Railway variable at cutover | Owner | – |
-| Q12 | ~~The first build's MCP connector at cutover~~ **Resolved:** preserve the first build on a renamed Railway service and retarget the connector there before cutover ([08](08-deploy-and-demo.md)) | Owner | – |
+| Q12 | Was the first build moved to a renamed service and the Claude connector retargeted before the cutover (ADR 0012 amendment)? Not verifiable from agent sessions; if not, the old connector now reaches this app's Agent Lens `/mcp` | Owner | No |
 | Q13 | What is the "eval token" the transcript rules mention, and does anything in the build need it? | Owner | No |
 | Q14 | Which time zone is "19:12"? Read as +04:00 (15:12 UTC) from the hackathon repo's commit stamp | Owner | Yes, for the schedule |
+| Q15 | Custom domain: serve on `bars.tapeb.cloud` (Railway custom domain, Cloudflare DNS-only CNAME plus `_railway-verify` TXT, add the origin to `ALLOWED_ORIGINS`)? Steps in [08](08-deploy-and-demo.md) | Owner | No |
 | Q10 | Should the relay enforce delayed data for unauthenticated viewers (entitlements)? Documented as an extension point for now | Owner | No |
 
 ## Decision log
