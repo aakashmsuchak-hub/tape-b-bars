@@ -1,19 +1,30 @@
 # 08 · Deployment and demonstration
 
-## Deployment: replaces `tape-b-bars-production` (ADR 0012)
+## Deployment: live, and every merge to `main` deploys
 
-Tape B Bars takes over the existing Railway service and its domain, `tape-b-bars-production.up.railway.app`. The first build (`twelve-data-hackathon`) keeps serving until cutover.
+Tape B Bars runs on the Railway service `tape-b-bars-production`, which deploys this repository's `main` automatically. Each merge commit receives a Railway status: "Tape B Bars - tape-b-bars", then "Success - tape-b-bars-production.up.railway.app". The cutover planned in ADR 0012 is therefore done. Railway statuses show deploys of this repo from at least the PR #5 merge (`2101e8f`), and PR #7 and PR #8 deployed the same way on 13 Dec 2026.
 
-### Cutover checklist (owner, in Railway; agents cannot reach Railway)
+**Consequences:**
+- **A merge is a release.** Keep `main` releasable: CI (web checks, Flutter job) must be green before merging.
+- **Check a deploy without Railway access** by reading the commit status on the merge commit:
 
-0. **Preserve the first build.** Create a new Railway service from `twelve-data-hackathon` (suggested name `tape-b-bars-classic`). Copy its variables (`TWELVE_DATA_API_KEY`, `AGENT_API_KEY`, `FEED_MODE`, limits). Deploy it and check `/healthz`. Then retarget the Claude connector to `https://<classic-domain>/mcp?key=…`, and confirm Claude can list sessions there.
-1. **Gate.** On a preview deploy of this repo: M1 vertical slice works, `/healthz` is green, the badge reads **Live**, and the leak and convergence checks pass.
-2. **Variables.** Set `TWELVE_DATA_API_KEY` to the personal key, set `FEED=auto`, and add `ALLOWED_SYMBOLS` and `ALLOWED_ORIGINS=https://tape-b-bars-production.up.railway.app`. Leave `AGENT_API_KEY` until step 5.
-3. **Source.** Switch the service's GitHub source from `twelve-data-hackathon` to `tape-b-bars` (`main`). The Dockerfile path and healthcheck path stay `Dockerfile` and `/healthz`.
-4. **Verify** on the production domain: the pre-demo checklist below.
-5. **Clean up** after one stable day: remove `AGENT_API_KEY` from the production service only. `twelve-data-hackathon` stays live on the classic service; do not archive it.
+  ```bash
+  gh api repos/aakashmsuchak-hub/tape-b-bars/commits/<sha>/statuses
+  ```
 
-**Rollback:** point the service's source back to `twelve-data-hackathon` and redeploy. Its variables are untouched until step 5, so it comes back as it was.
+- **Rollback:** redeploy the previous deployment in Railway, or revert the merge on `main`. The revert deploys automatically.
+- **Unknown:** whether the first build (`twelve-data-hackathon`) was moved to its own service before the switch (Q12). If not, the old "Tape-b-bars-production" Claude connector now points at this app, whose `/mcp` serves Agent Lens rather than the first build's tools.
+
+### Custom domain on tapeb.cloud (Q15)
+
+Proposed host: **`bars.tapeb.cloud`**. The apex and `www` serve the Cloudflare-hosted site; `auth`, `staging` and `downloads` are taken. The steps happen in Railway and Cloudflare; no code change is needed.
+
+1. **Railway** → service → Settings → Networking → **Custom Domain** → `bars.tapeb.cloud`. Railway shows a CNAME target and a `_railway-verify` TXT value.
+2. **Cloudflare DNS** for tapeb.cloud: add `CNAME bars → <target>.up.railway.app` and `TXT _railway-verify.bars → <value>`. Railway needs both records; without the TXT the domain does not verify (404 or 525).
+   - **DNS-only (grey cloud) is recommended.** Railway issues and renews the certificate, and WebSockets pass straight through. The zone's TLS settings stay untouched.
+   - If you want Cloudflare's proxy (orange cloud), Railway's docs require SSL/TLS mode **Full** (not Full strict) with Universal SSL on. That mode is zone-wide, so scope it to `bars.tapeb.cloud` with a Configuration Rule rather than changing it for the whole site.
+3. **Railway variable `ALLOWED_ORIGINS`:** add `https://bars.tapeb.cloud`, comma-separated, and keep the Railway origin. Browsers always send an Origin header on WebSocket upgrades, and the relay rejects origins not in the list. If this step is missed, the page loads but never streams prices. If `ALLOWED_ORIGINS` is unset, the relay accepts any origin.
+4. **Verify** `https://bars.tapeb.cloud/healthz`, then the pre-demo checklist below. The `*.up.railway.app` address keeps working, so existing links and connectors do not break. Point Claude connectors at the new host when convenient.
 
 - **One service.** `apps/relay` serves the WebSocket, history REST, `/healthz`, and the static demo build (`apps/demo/dist`).
 - **Dockerfile** (WS7): `node:22-slim` multi-stage, non-root user, healthcheck on `/healthz`.
@@ -26,7 +37,7 @@ Tape B Bars takes over the existing Railway service and its domain, `tape-b-bars
 | `ALLOWED_SYMBOLS` | Comma list | `BTC/USD,ETH/USD,AAPL,EUR/USD` |
 | `CREDIT_BUDGET_PER_MIN` | REST guard | `55` |
 | `REPLAY_RING_SECONDS` | Resume window | `180` |
-| `ALLOWED_ORIGINS` | CORS and WS origin check | the deployed host |
+| `ALLOWED_ORIGINS` | CORS and WebSocket origin check, comma-separated (include every public host, e.g. the Railway address and `https://bars.tapeb.cloud`) | unset = any origin |
 
 - **Static fallback.** `apps/demo` also builds a simulator-only bundle (in-browser simulated feed, labelled) that can be hosted on GitHub Pages, in case the relay host is down during judging.
 

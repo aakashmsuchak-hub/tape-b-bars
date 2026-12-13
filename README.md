@@ -14,6 +14,8 @@ Tape B Bars marks price levels on a live chart and shows the candles behind each
 
 > **Status: implemented.** Pure-TS core (`createHeadlessChart`, calendars, scales, viewport reducer, integrity gaps, σ ruler, feed driver), Canvas2D browser host (`createChart`, `connectFeed`), Node 22 Twelve Data/simulator relay, Tape B Cloud demo app, embeds, benchmarks, and Playwright/CDP e2e tests are implemented and verified.
 
+> **Production:** live at `tape-b-bars-production.up.railway.app`. Every merge to `main` deploys automatically. The proposed custom domain is `bars.tapeb.cloud`; see [docs/08](docs/08-deploy-and-demo.md).
+
 ## Read in this order
 
 | Doc | What it settles |
@@ -26,7 +28,7 @@ Tape B Bars marks price levels on a live chart and shows the candles behind each
 | [05 · Twelve Data](docs/05-twelve-data.md) | Relay, normalisation, credits |
 | [06 · Workstreams](docs/06-workstreams.md) | Ten parallel streams with owned paths and acceptance tests |
 | [07 · Testing](docs/07-testing.md) | Oracle, fixtures, property tests, leak and chaos tests |
-| [08 · Deploy and demo](docs/08-deploy-and-demo.md) | Hosting and the 2-minute demo script |
+| [08 · Deploy and demo](docs/08-deploy-and-demo.md) | Live hosting (auto-deploy on merge), the tapeb.cloud domain steps, and the 2-minute demo script |
 | [09 · Acceptance criteria](docs/09-acceptance-criteria.md) | Every criterion mapped to the judging rubric, with status |
 | [10 · Open questions](docs/10-open-questions.md) | Assumptions, dependencies, unresolved items, decision log |
 | [Brand](docs/brand.md) | Tape B Cloud palette and typography, validated for contrast and colour vision |

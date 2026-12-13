@@ -18,6 +18,9 @@ Reuse the same Railway service and domain. Switch its GitHub source from `twelve
 ## Amendment (same day)
 The owner chose to **preserve** the first build. It moves to a new, renamed Railway service before cutover, and the Claude connector is retargeted to that service's domain.
 
+## Amendment 2 (13 Dec 2026, observed)
+The cutover is done. The Railway service deploys this repository's `main` automatically; Railway's commit statuses report "Success - tape-b-bars-production.up.railway.app" on the PR #5, #7 and #8 merge commits. Whether step 0 (preserving the first build on its own service) happened is not visible from agent sessions; see Q12.
+
 ## Consequences
 - The first build's `/mcp` agent endpoint moves with it to the renamed service. The connector must be retargeted, and the old URL stops serving MCP at cutover.
 - Both services spend credits from the same Twelve Data key. The first build's own guards (55/min) stay in place, well inside the 610/min plan.
