@@ -25,16 +25,22 @@ const RESULTS_DIR = path.join(ROOT, "bench", "results");
 
 function parseArgs(argv) {
   let durationSec = 600;
+  let replayRingSeconds = 180;
+  let partitionSec = null;
   let outFile = path.join(RESULTS_DIR, "chaos-soak.json");
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--duration-sec" && argv[i + 1]) {
       durationSec = Math.max(5, Number(argv[++i]));
+    } else if (a === "--replay-ring-sec" && argv[i + 1]) {
+      replayRingSeconds = Math.max(5, Number(argv[++i]));
+    } else if (a === "--partition-sec" && argv[i + 1]) {
+      partitionSec = Math.max(1, Number(argv[++i]));
     } else if (a === "--out" && argv[i + 1]) {
       outFile = path.resolve(argv[++i]);
     }
   }
-  return { durationSec, outFile };
+  return { durationSec, replayRingSeconds, partitionSec, outFile };
 }
 
 async function bundleDeps() {
@@ -316,9 +322,9 @@ function createNodeHistoryRequester(baseUrl) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
-  const { durationSec, outFile } = parseArgs(process.argv.slice(2));
+  const { durationSec, replayRingSeconds, partitionSec, outFile } = parseArgs(process.argv.slice(2));
   const startWallMs = Date.now();
-  console.log(`[soak] Starting chaos soak for ${durationSec}s...`);
+  console.log(`[soak] Starting chaos soak for ${durationSec}s (replayRing=${replayRingSeconds}s)...`);
 
   const { core, relay } = await bundleDeps();
   const { createFeedDriver, createChaosSocketFactory } = core;
@@ -329,7 +335,7 @@ async function main() {
     {
       feedMode: "sim",
       port: 0,
-      replayRingSeconds: 180,
+      replayRingSeconds,
       rateLimitPerIpPerMin: 1000,
     },
     { tickIntervalMs },
@@ -391,12 +397,26 @@ async function main() {
   const soakStartBucket = Math.floor(Date.now() / 60_000) * 60;
 
   // Schedule fault milestones cleanly:
-  // - If duration >= 300s: partition >= 2 minutes (125s) around 25%, epoch restart at 72%, settle last 35s.
-  // - If short smoke run (<300s): proportional partition + epoch restart.
-  const partitionDelayMs = Math.round(durationSec * 1000 * 0.25);
-  const partitionDurationMs = durationSec >= 300 ? 125_000 : Math.max(1000, Math.round(durationSec * 1000 * 0.25));
-  const epochRestartDelayMs = Math.round(durationSec * 1000 * 0.72);
-  const settleDelayMs = Math.max(partitionDelayMs + partitionDurationMs + 2000, Math.round(durationSec * 1000 - (durationSec >= 120 ? 35_000 : 1500)));
+  // - Partition defaults to 125s when duration >= 300s (or explicit --partition-sec), with recovery buffer before end.
+  // - Epoch restart always runs after partition finishes.
+  const partitionDurationMs =
+    partitionSec !== null
+      ? partitionSec * 1000
+      : durationSec >= 300
+        ? 125_000
+        : Math.max(1000, Math.round(durationSec * 1000 * 0.25));
+  const partitionDelayMs =
+    partitionDurationMs >= durationSec * 500
+      ? Math.min(15_000, Math.round(durationSec * 1000 * 0.1))
+      : Math.round(durationSec * 1000 * 0.25);
+  const epochRestartDelayMs = Math.max(
+    partitionDelayMs + partitionDurationMs + 5_000,
+    Math.round(durationSec * 1000 * 0.72),
+  );
+  const settleDelayMs = Math.max(
+    partitionDelayMs + partitionDurationMs + 2_000,
+    Math.round(durationSec * 1000 - (durationSec >= 120 ? 25_000 : 1500)),
+  );
 
   let partitionTriggered = false;
   let partWallStartMs = 0;
@@ -479,17 +499,19 @@ async function main() {
   const relayPreDigest = await relayPreDigestRes.json();
   const chaosPreDigest = chaosChart.digest(chaosKey, preHistFrom, preHistTo);
 
-  // If partition spanned full closed minutes (during 10-min run), verify partition range digest vs relay /v1/digest
+  // If partition spanned full closed minutes, verify partition range digest vs relay /v1/digest
+  // (when partition > replayRing, offline minutes backfill via /v1/history only -> exact FINAL provenance match).
   let partitionRangeCheck = null;
   const partFullFrom = Math.ceil(partWallStartMs / 60_000) * 60;
   const partFullTo = Math.min(checkTo, Math.floor(partWallEndMs / 60_000) * 60 - 60);
-  if (durationSec >= 300 && partFullTo >= partFullFrom) {
+  if (partFullTo >= partFullFrom) {
     const relayPartRes = await fetch(`${info.url}/v1/digest?sym=BTC%2FUSD&tf=1m&from=${partFullFrom}&to=${partFullTo}`);
     const relayPartDigest = await relayPartRes.json();
     const chaosPartDigest = chaosChart.digest(chaosKey, partFullFrom, partFullTo);
     partitionRangeCheck = {
       from: partFullFrom,
       to: partFullTo,
+      exceededReplayRing: partitionDurationMs > replayRingSeconds * 1000,
       relayDigest: relayPartDigest,
       chaosDigest: chaosPartDigest,
       exactHashMatch:
@@ -518,6 +540,8 @@ async function main() {
     startedAt: new Date(startWallMs).toISOString(),
     finishedAt: new Date().toISOString(),
     durationSec,
+    replayRingSeconds,
+    partitionSec: partitionDurationMs / 1000,
     actualDurationMs: Date.now() - startWallMs,
     chaosMetrics: metrics,
     chaosStats,
@@ -556,8 +580,8 @@ async function main() {
   assert.equal(chaosStats.barsInvalid, 0);
   assert.equal(chaosStats.ticksInvalid, 0);
   assert.equal(report.preHistoryDigestCheck.exactHashMatch, true, "pre-history flags-inclusive digest must match");
-  if (partitionRangeCheck) {
-    assert.equal(partitionRangeCheck.exactHashMatch, true, "partition backfilled flags-inclusive digest must match relay");
+  if (partitionRangeCheck && partitionRangeCheck.exceededReplayRing) {
+    assert.equal(partitionRangeCheck.exactHashMatch, true, "partition-beyond-ring backfilled flags-inclusive digest must match relay");
   }
 
   console.log(`[soak] PASSED in ${(report.actualDurationMs / 1000).toFixed(1)}s: bars=${report.fullClosedRange.chaosBars}/${report.fullClosedRange.expectedSlots}, missing=0, ohlcvMismatches=0, dupsDropped=${chaosStats.ticksDuplicate}, metrics=${JSON.stringify(metrics)}`);

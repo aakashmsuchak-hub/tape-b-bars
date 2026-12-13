@@ -219,6 +219,7 @@ class HeadlessChartImpl implements HeadlessChart {
     const inc = Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
     this.#staleDropped += inc;
     this.#activeEntry?.store.countStale(inc);
+    this.#emit("stats", this.stats());
   }
 
   #getOrCreateStoreEntry(series: SeriesDescriptor, tf: Timeframe): StoreEntry {
@@ -796,6 +797,7 @@ class HeadlessChartImpl implements HeadlessChart {
     this.#allowAutoscaleContract = true;
     this.#axisSeeded = false;
 
+    this.#stores.clear();
     const entry = this.#getOrCreateStoreEntry(series, tf);
     this.#activeKey = key;
     this.#series = { ...series };

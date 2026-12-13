@@ -16,6 +16,8 @@
     "check:demo": "node scripts/check-demo-hygiene.mjs",
     "check": "npm run typecheck && npm run check:purity && npm test",
     "build": "node scripts/build.mjs",
+    "bench": "node bench/run.mjs",
+    "test:e2e": "playwright test --trace off",
     "start": "npm run build && node apps/relay/dist/index.mjs"
   },
   "devDependencies": {

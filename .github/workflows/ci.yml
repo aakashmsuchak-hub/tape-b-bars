@@ -18,10 +18,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - name: Typecheck (core compiled without DOM types)
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
+      - name: Typecheck (core without DOM, canvas, relay, demo)
         run: npm run typecheck
       - name: Core purity (no platform globals, no dependencies)
         run: npm run check:purity
-      - name: Unit, conformance and property tests
+      - name: Demo public-API and brand hygiene lint
+        run: npm run check:demo
+      - name: Unit, conformance, property, and relay tests
         run: npm test
+      - name: Bundle ESM/IIFE/Demo/Relay + 40 KB gzip budget gate
+        run: npm run build
+      - name: Performance and viewport-bounded work benchmarks
+        run: npm run bench
