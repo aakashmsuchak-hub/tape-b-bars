@@ -313,7 +313,7 @@ function initDemo(): void {
             : st.quoteAgeMs === null
               ? ""
               : "Price delayed";
-    badgePending.hidden = st.pendingRepairs === 0;
+    badgePending.hidden = !integrityEnabled || st.pendingRepairs === 0;
     badgePending.textContent = "Checking history";
   }
   chart.on("viewport", (v) => {

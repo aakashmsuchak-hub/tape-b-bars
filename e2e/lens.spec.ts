@@ -63,3 +63,15 @@ test("seconds use ticks, drawing and studies work, and data warnings stay option
   await expect(page.locator("#price")).toContainText(/^\$/);
   expect(errors).toEqual([]);
 });
+
+test("a transient gateway error recovers without a new subscription or a wall of loading marks", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/v1/history?**", async (route) => {
+    if (++calls === 1) await route.fulfill({status:502,body:"upstream unavailable"});
+    else await route.continue();
+  });
+  await page.goto("/");
+  await expect(page.locator("#level-list")).toContainText("20-bar high");
+  expect(calls).toBeGreaterThanOrEqual(2);
+  await expect(page.locator("#badge-pending")).toBeHidden();
+});

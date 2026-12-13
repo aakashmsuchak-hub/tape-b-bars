@@ -51,16 +51,16 @@ If a credential lands somewhere it should not (a commit, a log, a screenshot), r
 
 `esbuild` only: an ESM bundle and an IIFE bundle (`TapeBBars` global) for the library, and a single bundle for the demo. `tsc --noEmit` for types. No Vite, no Babel, no framework. Build in under 1 s.
 
-## Demo script (target 2 minutes)
+## Two-minute demo
 
-| t | Beat | What judges see | Criterion |
-|---|---|---|---|
-| 0:00 | "Our own engine, 32 KB min+gzip, zero runtime dependencies." | BTC/USD 1m live (with ETH/USD selectable); honest transport, quote freshness, and source badges | Live feed, brand |
-| 0:12 | Feel & anchored switch | Cursor-anchored wheel zoom, fling, axis-drag scale, crosshair ▲/▼ OHLC; switch 1m → 5m preserving anchor slot | Scales, UX, D3 |
-| 0:30 | **Integrity first (flagship).** Switch to labelled *Replay* tab and trigger scripted 1m gap | Hatched `missing` minute → `backfilling` (8 s delay) → `repaired`; `REVISED` bar shows live-built vs final OHLC on hover; digest switches `diverged ✗` → `repaired ✓` | Edge cases, missing intervals, D1 |
-| 0:55 | Back to *Live* tab: inject chaos (30% dup, 2 s reorder, 5% drop, partition) | Candles converge; Ingest Ledger counts duplicates/stale drops; transport & quote freshness remain independent | Reconnects, duplicates, out-of-order |
-| 1:15 | **σ ruler** (Shift+drag across ≥30 completed bars) | Change, %, bar count, gap count, and z-score with σ from completed bars through the start only (no probability) | D2 |
-| 1:30 | **Leak meter** (100× / 200× mount & destroy) + **360 px mobile touch** | Canvases, listeners, scheduler handles, and post-destroy rAFs return to 0; pinch, long-press, vertical page scroll | Cleanup, mobile |
-| 1:50 | Architecture & deliberate cuts | Pure-TS core headless scene snapshot + deferred columnar/cone/non-crypto calendar cuts | Portability, judgment |
+Before starting, check /healthz and the source label. Use a liquid market with at least 120 completed candles. If demonstrating an external agent, connect the MCP client in advance and keep pairing tokens off screen.
 
-**Before going on:** check relay `/healthz` and source badge (**Data from Twelve Data** with server `TWELVE_DATA_API_KEY`, or **Simulated** when running offline); keep BTC/USD and ETH/USD ready (only crypto trades on weekends); keep a clean backup screen recording; keep keys off screen.
+| Time | Action | What to explain |
+|---|---|---|
+| 0:00 | Open BTC/USD in Tape B Obsidian and point to a marked level | Where did price repeatedly turn? Each square marks the candle that contributed evidence. |
+| 0:15 | Open Agent Lens. Compare a repeated level with the 20-candle high, low and midpoint | The local analysis uses completed candles. Two neighboring bars on either side must confirm a swing. Sparse evidence can leave a line absent. |
+| 0:35 | Show an external review if paired, or change the selected marks manually | The agent can read a derived snapshot, choose the lines and explain its decision. A private session limits its authority. Identify which path is running. |
+| 0:55 | Choose Measure and drag between closes | How unusual was the move compared with volatility known at its start? No future returns enter that estimate. |
+| 1:10 | Pan, zoom, draw a line and toggle moving averages. Switch from minutes to seconds | Each tick can change the current candle. Seconds use retained quotes. No interpolation fills gaps. |
+| 1:30 | Run the short Replay and inspect the correction | Late data can restore a missing interval and revise an earlier candle. Show the before and after prices. |
+| 1:45 | Open Developer tools and show the embed and cleanup tests | The same portable core drives each web host. The relay keeps the data key off the client. |

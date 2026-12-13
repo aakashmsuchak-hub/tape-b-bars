@@ -74,7 +74,7 @@ export const DARK_THEME: ChartTheme = {
   textFaint: "#6f778a",
   up: "#21b7ff",
   upWick: "#68e6ff",
-  // Brand violet lifted from #6d3bb5 (2.84:1 on #202936) to clear 3:1 for graphic marks.
+  // Obsidian violet measures 3.77:1 against the blue-gray plot.
   down: "#9665ef",
   downWick: "#c9b1fa",
   volumeUp: "rgba(33,183,255,0.38)",
