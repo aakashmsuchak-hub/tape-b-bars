@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart' hide TextAlign, TextBaseline;
+import 'package:flutter/widgets.dart' hide TextAlign, TextBaseline;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tape_b_bars_flutter/tape_b_bars_flutter.dart' as tb;
 

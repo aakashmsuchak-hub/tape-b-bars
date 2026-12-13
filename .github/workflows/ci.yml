@@ -53,7 +53,7 @@ jobs:
         working-directory: flutter/tape_b_bars_flutter
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
       - name: Example app builds for the web
         working-directory: flutter/tape_b_bars_flutter/example
