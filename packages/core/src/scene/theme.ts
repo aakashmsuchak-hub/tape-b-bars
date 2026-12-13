@@ -37,7 +37,29 @@ export interface ChartTheme {
   readonly gapHatch: Color;
   readonly warning: Color;
   readonly revision: Color;
+  /**
+   * Expected-move cone (ADR 0016). A neutral silver mist, deliberately neither the up blue nor the down
+   * violet, so the cone never reads as a directional call. 1σ and 2σ differ by fill depth, edge style
+   * (solid vs dotted) and label. Edges meet 3:1 against the paper and the fills (theme.test.ts).
+   */
+  readonly cone: ConeTokens;
   readonly fonts: ThemeFonts;
+}
+
+export interface ConeTokens {
+  /** 1σ band fill at the apex, fading to innerFillFar at the horizon. Drawn over the 2σ band. */
+  readonly innerFill: Color;
+  readonly innerFillFar: Color;
+  readonly outerFill: Color;
+  readonly outerFillFar: Color;
+  /** Solid hairline on the 1σ edges. */
+  readonly innerEdge: Color;
+  /** Dotted hairline on the 2σ edges. */
+  readonly outerEdge: Color;
+  /** Band labels and the model caption. */
+  readonly label: Color;
+  /** Ring on the first completed close outside 2σ (pinned or ruler cones). */
+  readonly breach: Color;
 }
 
 export interface ThemeFonts {
@@ -85,6 +107,16 @@ export const DARK_THEME: ChartTheme = {
   gapHatch: "rgba(166,173,189,0.35)",
   warning: "#ff8a36",
   revision: "#dfb467",
+  cone: {
+    innerFill: "rgba(233,238,247,0.075)",
+    innerFillFar: "rgba(233,238,247,0.02)",
+    outerFill: "rgba(233,238,247,0.045)",
+    outerFillFar: "rgba(233,238,247,0.012)",
+    innerEdge: "rgba(233,238,247,0.62)",
+    outerEdge: "rgba(233,238,247,0.42)",
+    label: "rgba(233,238,247,0.72)",
+    breach: "#ff8a36",
+  },
   fonts,
 };
 
@@ -112,6 +144,16 @@ export const LIGHT_THEME: ChartTheme = {
   gapHatch: "rgba(98,92,85,0.40)",
   warning: "#a64730",
   revision: "#805c29",
+  cone: {
+    innerFill: "rgba(36,33,38,0.065)",
+    innerFillFar: "rgba(36,33,38,0.018)",
+    outerFill: "rgba(36,33,38,0.045)",
+    outerFillFar: "rgba(36,33,38,0.012)",
+    innerEdge: "rgba(36,33,38,0.70)",
+    outerEdge: "rgba(36,33,38,0.50)",
+    label: "rgba(36,33,38,0.78)",
+    breach: "#a64730",
+  },
   fonts,
 };
 

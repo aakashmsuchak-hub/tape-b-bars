@@ -25,3 +25,4 @@ export * from "./analytics/volatility.js";
 export * from "./analytics/ruler.js";
 export * from "./analytics/gaps.js";
 
+export * from "./analytics/cone.js";

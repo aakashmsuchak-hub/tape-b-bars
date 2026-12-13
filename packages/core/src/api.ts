@@ -79,6 +79,28 @@ export interface ChartOptions {
   readonly integrityOverlay?: boolean;
   /** Accessible text summary for screen readers. Aggregates only, never raw series. Default true. */
   readonly a11ySummary?: boolean;
+  /**
+   * Expected-move cone, the prospective half of the volatility feature (the σ ruler is the retrospective
+   * half). `true` uses defaults; `false` or omitted hides it. See ConeOptions and ADR 0016.
+   */
+  readonly cone?: boolean | ConeOptions;
+}
+
+/**
+ * Expected-move cone settings. Bands are ±1σ and ±2σ of a driftless lognormal, from the same completed-bar
+ * EWMA σ the ruler uses. The cone shows uncertainty; its median path is flat, so it never implies direction.
+ */
+export interface ConeOptions {
+  /** Slots projected forward. Default 20, clamped to 2–500. Counts session slots, so closed markets are skipped. */
+  readonly horizon?: number;
+  /**
+   * Pin the origin to the completed bar opening at this time (Unix seconds). Later closes are then judged
+   * against the original forecast and the first close outside 2σ is marked. Omit to follow the last
+   * completed bar (the cone re-anchors once per bar, never per tick).
+   */
+  readonly anchorTime?: number;
+  /** While the measure tool is dragged, draw a cone from the ruler's start to its end. Default true. */
+  readonly withRuler?: boolean;
 }
 
 /**

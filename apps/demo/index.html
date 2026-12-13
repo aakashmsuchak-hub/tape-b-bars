@@ -103,6 +103,7 @@
           <button id="levels" aria-pressed="true">Agent Lens</button>
           <button id="trend" aria-pressed="false">Draw line</button>
           <button id="tab-inspector" aria-pressed="false">Measure</button>
+          <button popovertarget="volatility" id="volatility-button" aria-pressed="false">Volatility ⌄</button>
           <button id="undo" hidden>Undo line</button>
         </div>
       </section>
@@ -117,6 +118,21 @@
           ><button data-panel="flow">Money flow</button>
         </div>
         <p id="study-help">Choose one study to compare with price.</p>
+      </div>
+      <div id="volatility" popover>
+        <h2>Volatility</h2>
+        <p>
+          <strong>Measure</strong> compares a past move with the volatility known when it started.
+          <strong>Expected range</strong> projects the same volatility forward: the inner band is ±1σ, the outer
+          ±2σ. Under the model that is about 2 in 3 and 19 in 20 outcomes. It shows uncertainty, not direction.
+        </p>
+        <button id="cone-toggle" aria-pressed="false">Show expected range</button>
+        <h2>Look ahead</h2>
+        <div id="cone-horizon" role="group" aria-label="Candles to look ahead">
+          <button data-h="10" aria-pressed="false">10</button><button data-h="20" aria-pressed="true">20</button
+          ><button data-h="50" aria-pressed="false">50</button><button data-h="100" aria-pressed="false">100</button>
+        </div>
+        <p id="cone-help">Candles ahead, counted in trading time.</p>
       </div>
       <div id="lens" popover>
         <h2>Agent Lens</h2>

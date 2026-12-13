@@ -88,3 +88,14 @@ export interface ExpectedMoveCone {
   /** First slot after the origin where a completed close fell outside the outermost band, if any. */
   readonly firstBreachSlot: number | null;
 }
+
+/**
+ * Result of projecting a cone. When σ cannot be stated honestly the cone is null and `status` says why,
+ * using the same vocabulary as the σ ruler, so the two halves of the volatility feature never disagree.
+ */
+export interface ConeProjection {
+  readonly status: "ok" | "insufficient-data" | "zero-volatility";
+  readonly cone: ExpectedMoveCone | null;
+  /** Completed returns behind σ. */
+  readonly samples: number;
+}
