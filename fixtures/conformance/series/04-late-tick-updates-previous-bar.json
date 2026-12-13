@@ -1,0 +1,59 @@
+{
+  "name": "04-late-tick-updates-previous-bar",
+  "description": "A tick for the previous bucket arrives after the next bar opened. The previous bar is revised in place; no new bar, no reordering.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": 1797148810000,
+          "p": 100,
+          "seq": 1
+        },
+        {
+          "ts": 1797148870000,
+          "p": 102,
+          "seq": 2
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148859000,
+          "p": 120,
+          "seq": 3
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        120,
+        100,
+        120,
+        null,
+        [
+          "TICKS"
+        ]
+      ],
+      [
+        1797148860,
+        102,
+        102,
+        102,
+        102,
+        null,
+        [
+          "TICKS"
+        ]
+      ]
+    ],
+    "stats": {
+      "ticksApplied": 3
+    }
+  }
+}

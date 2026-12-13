@@ -1,0 +1,58 @@
+{
+  "name": "01-duplicate-ticks",
+  "description": "The same tick delivered three times counts once. Volume is not double-counted.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "ticks": [
+        {
+          "ts": 1797148801000,
+          "p": 100,
+          "seq": 1,
+          "size": 1
+        },
+        {
+          "ts": 1797148801000,
+          "p": 100,
+          "seq": 1,
+          "size": 1
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148801000,
+          "p": 100,
+          "seq": 1,
+          "size": 1
+        },
+        {
+          "ts": 1797148802000,
+          "p": 101,
+          "seq": 2,
+          "size": 2
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        101,
+        100,
+        101,
+        3,
+        [
+          "TICKS"
+        ]
+      ]
+    ],
+    "stats": {
+      "ticksApplied": 2,
+      "ticksDuplicate": 2
+    }
+  }
+}

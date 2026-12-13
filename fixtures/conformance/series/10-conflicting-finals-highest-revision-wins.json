@@ -1,0 +1,55 @@
+{
+  "name": "10-conflicting-finals-highest-revision-wins",
+  "description": "Two finals disagree. The one with the higher source revision (asOf) wins, even when it corrects the close downward, and the bar is flagged CONFLICT. Delivery order does not matter.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            100,
+            105,
+            99,
+            101,
+            null
+          ],
+          "authority": "final",
+          "asOf": 2000
+        }
+      ]
+    },
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            100,
+            105,
+            99,
+            104,
+            null
+          ],
+          "authority": "final",
+          "asOf": 1000
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        105,
+        99,
+        101,
+        null,
+        [
+          "FINAL",
+          "CONFLICT"
+        ]
+      ]
+    ]
+  }
+}

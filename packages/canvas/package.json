@@ -1,0 +1,14 @@
+{
+  "name": "@tape-b-bars/canvas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser host for @tape-b-bars/core: Canvas2D display-list painter, DOM input adapters, scheduler, lifecycle.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@tape-b-bars/core": "0.0.0"
+  }
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+test-results/
+playwright-report/
+
+# Hackathon AI transcripts: uploaded separately, never committed
+ai-transcripts/
+ai-transcripts.zip

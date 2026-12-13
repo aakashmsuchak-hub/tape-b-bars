@@ -1,0 +1,48 @@
+{
+  "name": "11-snapshot-cutoff-slack",
+  "description": "A snapshot observed at +6 s with no stated cutoff may omit a tick from +5 s (vendor lag). Ticks after asOf - 5 s therefore beat the snapshot's close.",
+  "timeframe": "1m",
+  "steps": [
+    {
+      "bars": [
+        {
+          "bar": [
+            1797148800,
+            100,
+            101,
+            99,
+            100.5,
+            null
+          ],
+          "authority": "snapshot",
+          "asOf": 1797148806000
+        }
+      ]
+    },
+    {
+      "ticks": [
+        {
+          "ts": 1797148805000,
+          "p": 102,
+          "seq": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "bars": [
+      [
+        1797148800,
+        100,
+        102,
+        99,
+        102,
+        null,
+        [
+          "SNAPSHOT",
+          "TICKS"
+        ]
+      ]
+    ]
+  }
+}
