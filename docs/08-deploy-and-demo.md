@@ -6,11 +6,12 @@ Tape B Bars takes over the existing Railway service and its domain, `tape-b-bars
 
 ### Cutover checklist (owner, in Railway; agents cannot reach Railway)
 
+0. **Preserve the first build.** Create a new Railway service from `twelve-data-hackathon` (suggested name `tape-b-bars-classic`). Copy its variables (`TWELVE_DATA_API_KEY`, `AGENT_API_KEY`, `FEED_MODE`, limits). Deploy it and check `/healthz`. Then retarget the Claude connector to `https://<classic-domain>/mcp?key=…`, and confirm Claude can list sessions there.
 1. **Gate.** On a preview deploy of this repo: M1 vertical slice works, `/healthz` is green, the badge reads **Live**, and the leak and convergence checks pass.
 2. **Variables.** Set `TWELVE_DATA_API_KEY` to the personal key, set `FEED=auto`, and add `ALLOWED_SYMBOLS` and `ALLOWED_ORIGINS=https://tape-b-bars-production.up.railway.app`. Leave `AGENT_API_KEY` until step 5.
 3. **Source.** Switch the service's GitHub source from `twelve-data-hackathon` to `tape-b-bars` (`main`). The Dockerfile path and healthcheck path stay `Dockerfile` and `/healthz`.
 4. **Verify** on the production domain: the pre-demo checklist below.
-5. **Clean up** after one stable day: remove `AGENT_API_KEY`, then disconnect or retarget the old Claude connector (Q12). Archive `twelve-data-hackathon` if the owner agrees.
+5. **Clean up** after one stable day: remove `AGENT_API_KEY` from the production service only. `twelve-data-hackathon` stays live on the classic service; do not archive it.
 
 **Rollback:** point the service's source back to `twelve-data-hackathon` and redeploy. Its variables are untouched until step 5, so it comes back as it was.
 
@@ -39,6 +40,12 @@ The owner has personal credentials: a login, a password and an API key. Each one
 | **Login + password** | People only: the owner's **Twelve Data account** (dashboard: usage, plan, key rotation) | The owner's password manager | No code path, environment variable or agent needs them. If the key is ever exposed, rotate it in the dashboard and update both homes of the key |
 
 If a credential lands somewhere it should not (a commit, a log, a screenshot), rotate it. Never try to scrub it from history.
+
+## Submission checklist (by 19:12; Q14)
+
+- [ ] Production cut over and verified; screen recording of a clean demo run saved.
+- [ ] Repo `tape-b-bars` made public (owner); README links the live URL.
+- [ ] Transcripts: every session for the task, raw, in `ai-transcripts/` (e.g. `claude-code-1.jsonl`), secrets replaced with `REDACTED`, zipped, uploaded. **Never committed.** Cloud sessions keep their JSONL in the container, not in the local `~/.claude`: ask the session for its file before it ends.
 
 ## Build chain
 

@@ -22,6 +22,27 @@ M3 Differentiators  : D1, D2 on screen; D3 if time; demo polish and script
 
 Rule of thumb: **M1 by the first checkpoint, even if ugly.** Every later merge must keep the demo working.
 
+## Schedule to the 19:12 deadline (15:12 UTC, Q14)
+
+Scope is held, not widened. Time pressure compresses the order of work, not the architecture.
+
+| UTC | Milestone | Must be true at the end |
+|---|---|---|
+| 09:30 – 11:30 | **M1 slice** | Live BTC/USD candles from the relay on a Railway preview. Pan, zoom, crosshair. `destroy()` clean. **Ships on `ReferenceSeriesStore`**: it is correct by construction, and at 1 Hz with ≤ 5k bars its speed is ample |
+| 11:30 – 13:00 | **M2 hardening** | Feed state machine, resync and backfill; chaos console and convergence check; leak meter; touch and pinch |
+| 13:00 – 14:15 | **M3 differentiators** | D1 integrity overlay, D2 σ ruler and cone |
+| 14:15 – 14:45 | **Freeze and cut over** | Production switched (ADR 0012); pre-demo checklist; screen recording |
+| 14:45 – 15:12 | **Submit** | Repo public; transcripts exported, redacted and uploaded |
+
+**Cut list, in order, if a milestone slips.** Cut from the top; never touch the protected list.
+1. D3 anchored timeframe switch (already a stretch goal).
+2. `us-equity` and `24x5` calendars with DST and holidays: the Sunday demo is crypto, so ship `24x7` only.
+3. Columnar store and LOD pyramid: keep history at ≤ 5k bars and stay on the reference store.
+4. Embed examples beyond ESM and script tag (iframe and mobile become one page).
+5. Light theme polish (tokens already exist).
+
+**Protected (never cut):** merge correctness, visible gaps and honest feed state, `destroy()` cleanup, the public-API-only demo, data hygiene.
+
 ---
 
 ### WS1 · Series store (`packages/core/src/series/`)

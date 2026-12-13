@@ -24,7 +24,7 @@
 | # | Question | Who decides | Blocking? |
 |---|---|---|---|
 | Q1 | Re-verify the ◐ claims in the research doc before quoting them on stage | WS9 / owner | No (demo script only) |
-| Q2 | Submission rules: format, deadline, video, repo visibility, hosting constraints. **The brief we have contains none** | Owner | Yes, for scheduling |
+| Q2 | Submission rules. **Partly resolved:** transcripts are due by 19:12 (see [00](00-brief.md)). Still open: how the code and demo are submitted, and repo visibility | Owner | Yes |
 | Q3 | Twelve Data `day_volume` cadence and reset time for equities; whether 1h bars for US equities anchor at 09:30 or 09:00 ET | WS7 (probe the API) | No |
 | Q4 | Display-list encoding: plain objects vs packed `Float64Array` command buffer | WS4 + WS5 by benchmark | No (types hide it) |
 | Q5 | ~~Relationship to the first build~~ **Resolved:** Tape B Bars (this repo) supersedes `tape-b-bars-production`. Cutover plan in [08](08-deploy-and-demo.md) and ADR 0012 | Owner | – |
@@ -33,7 +33,9 @@
 | Q8 | `setTimeframe` when new-timeframe history arrives after the switch: show an empty slot range with a loading state, or keep old bars until ready? Leaning: keep the anchor, show a skeleton for ≤ 300 ms | WS3 | No |
 | Q9 | ~~Product name~~ **Resolved:** Tape B Bars, with Tape B Cloud typography and palette ([brand](brand.md)). Repo rename to `tape-b-bars` is pending: GitHub settings writes are blocked from agent sessions, so the owner renames it in Settings | Owner | No |
 | Q11 | ~~What the issued credentials unlock~~ **Resolved:** login and password are the owner's Twelve Data account (human only). The API key is the Twelve Data key: the session network secret for `api.twelvedata.com`, and the Railway variable at cutover | Owner | – |
-| Q12 | At cutover, the first build's `/mcp` endpoint (the "Tape-b-bars-production" Claude connector) stops working. Accept that, or keep the first build running on a renamed service for the agent features? | Owner | Before cutover |
+| Q12 | ~~The first build's MCP connector at cutover~~ **Resolved:** preserve the first build on a renamed Railway service and retarget the connector there before cutover ([08](08-deploy-and-demo.md)) | Owner | – |
+| Q13 | What is the "eval token" the transcript rules mention, and does anything in the build need it? | Owner | No |
+| Q14 | Which time zone is "19:12"? Read as +04:00 (15:12 UTC) from the hackathon repo's commit stamp | Owner | Yes, for the schedule |
 | Q10 | Should the relay enforce delayed data for unauthenticated viewers (entitlements)? Documented as an extension point for now | Owner | No |
 
 ## Decision log
@@ -42,6 +44,8 @@ Newest first. Reversals stay in the log: they are part of the argument.
 
 | Date | Decision | Notes |
 |---|---|---|
+| 2026-12-13 | Hold scope; compress the schedule | The hackathon README matched our brief word for word, so the design stands. A six-hour window changes the order of work, not the architecture. M1 ships on the reference store (correct by construction), and a cut list protects correctness, cleanup and honesty |
+| 2026-12-13 | Keep the first build on a renamed service | Owner decision. The MCP agent features survive; this repo's scope is unchanged |
 | 2026-12-13 | This build supersedes `tape-b-bars-production` | Owner decision. Same Railway service and domain; the service's source switches repos at M1. The first build stays the rollback until the new one passes the pre-demo checklist (ADR 0012) |
 | 2026-12-13 | Repository renamed `tape-chart` → `tape-b-bars` | Done by the owner in GitHub settings; PR #1 carried over |
 | 2026-12-13 | Brand violets adjusted: `#7a45d6` dark, `#9b6fd6` light | The first build's light pair was indistinguishable under deuteranopia (ΔE 1.5), and its dark down colour was at 2.84:1. Found by running a colour-vision validator rather than eyeballing (ADR 0011) |

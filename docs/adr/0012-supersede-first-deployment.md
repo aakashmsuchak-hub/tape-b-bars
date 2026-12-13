@@ -15,6 +15,10 @@ Reuse the same Railway service and domain. Switch its GitHub source from `twelve
 | Cut over now, before M1 | The production URL would show an unfinished engine; the first build is better than nothing until the slice works |
 | Merge the new engine into the old repo | Inherits the monolith and its merge bugs (ADR 0010) |
 
+## Amendment (same day)
+The owner chose to **preserve** the first build. It moves to a new, renamed Railway service before cutover, and the Claude connector is retargeted to that service's domain.
+
 ## Consequences
-- The first build's `/mcp` agent endpoint goes away at cutover. The agent surface is out of scope for this brief (ADR 0009); whether to keep it elsewhere is Q12.
+- The first build's `/mcp` agent endpoint moves with it to the renamed service. The connector must be retargeted, and the old URL stops serving MCP at cutover.
+- Both services spend credits from the same Twelve Data key. The first build's own guards (55/min) stay in place, well inside the 610/min plan.
 - The production `TWELVE_DATA_API_KEY` becomes the owner's personal key.

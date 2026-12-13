@@ -2,6 +2,8 @@
 
 This is our interpretation of the assignment. Every later decision traces back to a line here.
 
+**Source.** [`mnvx/hackathon-frontend`](https://github.com/mnvx/hackathon-frontend) (commit `1554f56`, 13 Dec 2026). Its README matches the brief below word for word: no hidden requirements, so the design stands as written.
+
 ## What is being asked
 
 > Build a lean, flexible charting library from scratch. No Chart.js, no TradingView Lightweight Charts, no uPlot. We want our own solution that drops into any web context today and ports cleanly to mobile (e.g. Flutter) later.
@@ -41,6 +43,13 @@ These are the tie-breakers when two designs both meet the brief.
 - **Clarity.** One screen of API. Every number on screen can be inspected. Every state (live, stale, reconnecting, gap, revised) is labelled in plain words. The architecture is explainable in one diagram.
 - **Feel.** Pan tracks the finger on the same frame. Fling has inertia. Zoom stays anchored under the cursor or pinch midpoint. Nothing jumps when a tick lands: axis widths have hysteresis, the last-price tag eases, and autoscale only expands mid-gesture.
 
+## Submission rules (from `ai-transcripts-export.md`)
+
+- **Every AI session used for the task**, raw and complete, zipped as `ai-transcripts/` with the tool name first in each file name (`claude-code-1.jsonl`). **Upload by 19:12.** The hackathon repo is stamped +04:00, so we read this as **15:12 UTC** (Q14).
+- **Never commit transcripts** to the repo (`.gitignore` blocks `ai-transcripts/`).
+- **Redact secrets** (Twelve Data key, "eval token", other keys) to `REDACTED`. Everything else stays, including mistakes and dead ends.
+- Transcripts do not affect the score.
+
 ## What is not in the brief, and our assumptions
 
 The assignment text does not include submission logistics. Assumptions, which [10-open-questions](10-open-questions.md) tracks:
@@ -48,4 +57,4 @@ The assignment text does not include submission logistics. Assumptions, which [1
 - **Twelve Data is the live source.** This is the sponsor's hackathon and a key is already provisioned. The library itself stays feed-agnostic.
 - **The demo must be live and hosted**, with a simulator fallback that is always labelled as simulated.
 - **The repository must be public for judging.** It was created private: the owner decides when to flip it.
-- **The deadline is close.** The first Tape B Bars build (`twelve-data-hackathon`) is dated 13 Dec 2026. Workstreams are sized so a vertical slice exists early and every later stream adds to a working demo.
+- **The deadline is today.** About six hours remained when the rules were read (09:16 UTC). The time-boxed schedule in [06-workstreams](06-workstreams.md) applies.
