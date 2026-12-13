@@ -38,6 +38,7 @@ function drawCandles(
   const halfBody = p.bodyWidth * 0.5;
   const bodyStrokeW = Math.max(1, Math.min(1.5, p.bodyWidth * 0.25));
 
+  // `open`/`close` are y pixels and y grows downward: a rising candle closes ABOVE its open (c <= o).
   // Pass 1: Up wicks
   ctx.beginPath();
   ctx.strokeStyle = p.wickUp;
@@ -45,7 +46,7 @@ function drawCandles(
   for (let i = 0; i < count; i++) {
     const o = p.open[i]!;
     const c = p.close[i]!;
-    if (c < o) continue;
+    if (c > o) continue;
     const wx = snapToDeviceHalfPixel(p.x[i]!, dpr);
     const h = p.high[i]!;
     const l = p.low[i]!;
@@ -74,7 +75,7 @@ function drawCandles(
   for (let i = 0; i < count; i++) {
     const o = p.open[i]!;
     const c = p.close[i]!;
-    if (c >= o) continue;
+    if (c <= o) continue;
     const wx = snapToDeviceHalfPixel(p.x[i]!, dpr);
     ctx.moveTo(wx, p.high[i]!);
     ctx.lineTo(wx, p.low[i]!);
@@ -89,7 +90,7 @@ function drawCandles(
     for (let i = 0; i < count; i++) {
       const o = p.open[i]!;
       const c = p.close[i]!;
-      if (c < o) continue;
+      if (c > o) continue;
       const cx = p.x[i]!;
       const bx = Math.round((cx - halfBody) * dpr) / dpr;
       const bw = Math.max(pxUnit, Math.round(p.bodyWidth * dpr) / dpr);
@@ -108,7 +109,7 @@ function drawCandles(
     for (let i = 0; i < count; i++) {
       const o = p.open[i]!;
       const c = p.close[i]!;
-      if (c < o) continue;
+      if (c > o) continue;
       const cx = p.x[i]!;
       const bx = Math.round((cx - halfBody) * dpr) / dpr;
       const bw = Math.max(pxUnit, Math.round(p.bodyWidth * dpr) / dpr);
@@ -123,7 +124,7 @@ function drawCandles(
   for (let i = 0; i < count; i++) {
     const o = p.open[i]!;
     const c = p.close[i]!;
-    if (c >= o) continue;
+    if (c <= o) continue;
     const cx = p.x[i]!;
     const bx = Math.round((cx - halfBody) * dpr) / dpr;
     const bw = Math.max(pxUnit, Math.round(p.bodyWidth * dpr) / dpr);
