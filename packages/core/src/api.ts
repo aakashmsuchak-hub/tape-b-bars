@@ -36,7 +36,17 @@ export interface ChartLine {
   readonly label?: string;
 }
 
+export interface LevelMark extends ChartLine {
+  readonly kind: "support" | "resistance" | "trend" | "high" | "low" | "midpoint";
+  readonly evidence: readonly number[];
+  readonly explanation: string;
+}
+
 export interface ChartOptions {
+  /** Receives derived annotations only. Never mutate the chart from this callback. */
+  readonly onAnalysis?: (marks: readonly LevelMark[]) => void;
+  /** Optional filter for the automatic price levels. */
+  readonly levelKinds?: readonly LevelMark["kind"][];
   readonly ma50?: boolean;
   readonly ma200?: boolean;
   readonly levels?: boolean;
