@@ -76,3 +76,7 @@ chart.destroy();                                                  // emits "dest
 - **Plugin seam (WS4).** Likely `chart.addLayer({ id, layer: "base" | "overlay", build(ctx) => Primitive[] })`, so the EMA example and D1/D2 use the same seam as third parties.
 - **Display-list encoding (WS4/WS5).** Objects vs packed command buffer (Q4).
 - **Placeholder while new-timeframe history loads** (WS3, Q8). Correctness is settled by series keys; only the visual is open.
+
+## Market analysis (ADR 0014)
+
+ChartOptions accepts ma50, ma200 and levels switches, a panel (none, rsi, macd, volume or flow), and lines with two time/price anchors. The host may enable a tool (move, measure or trend), provide onTrend for completed lines and onReadout for the current symbol's latest price, previous close and sample count. Times are UTC seconds. Lines are scoped by the integrator to the current series. Supply priceFormat.usd to group and format USD labels with cents. The default remains instrument precision.
