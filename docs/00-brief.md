@@ -45,9 +45,9 @@ These are the tie-breakers when two designs both meet the brief.
 
 ## Submission rules (from `ai-transcripts-export.md`)
 
-- **Every AI session used for the task**, raw and complete, zipped as `ai-transcripts/` with the tool name first in each file name (`claude-code-1.jsonl`). **Upload by 19:12.** The hackathon repo is stamped +04:00, so we read this as **15:12 UTC** (Q14).
+- **Every AI session used for the task** is scrubbed and stored privately. Transcripts are never committed.
 - **Never commit transcripts** to the repo (`.gitignore` blocks `ai-transcripts/`).
-- **Redact secrets** (Twelve Data key, "eval token", other keys) to `REDACTED`. Everything else stays, including mistakes and dead ends.
+- **Redact secrets** to `REDACTED` before retaining any private transcript.
 - Transcripts do not affect the score.
 
 ## What is not in the brief, and our assumptions

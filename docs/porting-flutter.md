@@ -71,7 +71,7 @@ open -a Simulator
 ```
 
 ```bash
-cd flutter/tape_b_bars_flutter/example && flutter run -d iPhone --dart-define=RELAY_URL=https://tape-b-bars-production.up.railway.app --dart-define=CONE=true
+cd flutter/tape_b_bars_flutter/example && flutter run -d iPhone --dart-define=RELAY_URL=https://your-relay.example --dart-define=CONE=true
 ```
 
 `-d iPhone` picks the first simulator whose name starts with iPhone; `flutter devices` lists the exact names. The app streams the same relay as the web page. Native apps send no browser Origin header, so the relay's `ALLOWED_ORIGINS` list does not apply to them (verified with the `dart:io` client).

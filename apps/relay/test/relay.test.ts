@@ -469,7 +469,7 @@ describe("Security guards and static serving", () => {
         feedMode: "sim",
         port: 0,
         rateLimitPerIpPerMin: 3,
-        allowedOrigins: ["https://tape-b-bars-production.up.railway.app"],
+        allowedOrigins: ["https://relay.example.test"],
         demoDistDir: tmpDir,
         allowedSymbols: [
           "BTC/USD",
@@ -551,7 +551,7 @@ describe("Security guards and static serving", () => {
 
       // WS unknown symbol + subscription cap > 10
       const client = new WsHarness(info.wsUrl, {
-        Origin: "https://tape-b-bars-production.up.railway.app",
+        Origin: "https://relay.example.test",
       });
       cleanupSockets.push(client);
       await client.waitFor((m) => m.type === "hello");
