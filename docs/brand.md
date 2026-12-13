@@ -29,3 +29,7 @@ The same as Tape B Cloud: plain words, honest states. Labels say **Live**, **Sim
 
 - Icon: `tape-b-icon.png` from the first Bars build (`twelve-data-hackathon/src/client/public/`), copied by WS9.
 - No third-party logos. "Data from Twelve Data" appears as plain text attribution next to the live badge.
+
+## Expected-move cone (ADR 0016)
+
+A neutral silver mist on Obsidian (`rgba(233,238,247,·)`), ink on Paper (`rgba(36,33,38,·)`). Never the up blue or down violet: the cone shows uncertainty, not direction. 1σ and 2σ are told apart by fill depth, edge style (solid vs dotted) and label, never by hue. Fills fade toward the horizon. Edges meet 3:1 against the paper and the fills; labels meet 4.5:1 (`packages/core/test/cone.test.ts`). The first close outside 2σ of a pinned cone uses the warning colour, as every integrity signal does.

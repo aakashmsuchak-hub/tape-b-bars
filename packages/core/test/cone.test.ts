@@ -287,3 +287,19 @@ describe("cone tokens", () => {
     expect(contrast(inner, outer)).toBeGreaterThan(1.1);
   });
 });
+
+describe("cone on narrow plots", () => {
+  it("drops label prices and shortens the caption on phone-width plots", () => {
+    const bars = walk(120);
+    const now = (bars[119]!.t + 60) * 1000 + 10_000;
+    const chart = createHeadlessChart(host(now), { cone: true });
+    chart.resize(390, 520);
+    const key = chart.setSeries(BTC);
+    chart.mergeHistory(key, { bars, asOf: now });
+    const t = texts(chart.renderNow().layers.base!);
+    const labels = t.filter((x) => /^[+−][12]σ/.test(x));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const l of labels) expect(l).toMatch(/^[+−][12]σ$/);
+    expect(t.some((x) => /^σ [\d.]+%\/bar · no drift$/.test(x))).toBe(true);
+  });
+});

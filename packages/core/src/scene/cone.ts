@@ -16,6 +16,8 @@ import type { SceneBuildInput } from "./builder.js";
 import type { FontSpec, Primitive } from "./displayList.js";
 
 const LABEL_GAP_PX = 13;
+/** Below this plot width (phones), labels drop prices and the caption shortens: the axis carries the scale. */
+const COMPACT_PLOT_PX = 480;
 
 function coneSettings(input: SceneBuildInput) {
   return resolveConeOption(input.analysis?.cone);
@@ -137,7 +139,23 @@ function paintLabels(out: Primitive[], input: SceneBuildInput, cone: ExpectedMov
       const price = cone.bands[b]!.points[i * 3 + 1 + side]!;
       const sign = side === 0 ? "+" : "−";
       const text = withPrices ? `${sign}${k}σ  ${formatPrice(price, priceFormat, priceScale.mode, priceScale.base)}` : `${sign}${k}σ`;
-      out.push({ op: "text", x, y, text, fill: theme.cone.label, font, align, baseline: "middle" });
+      if (align === "left") {
+        // Room beyond the cone: label sits level with the edge it names.
+        out.push({ op: "text", x, y, text, fill: theme.cone.label, font, align, baseline: "middle" });
+      } else {
+        // Cone runs to the axis: tuck the label just outside the edge (above upper, below lower) so text
+        // never sits on a line.
+        out.push({
+          op: "text",
+          x: endX,
+          y: side === 0 ? y - 4 : y + 4,
+          text,
+          fill: theme.cone.label,
+          font,
+          align: "right",
+          baseline: side === 0 ? "bottom" : "top",
+        });
+      }
       placed.push(y);
     }
   }
@@ -186,19 +204,23 @@ export function drawLiveCone(out: Primitive[], input: SceneBuildInput): void {
   const g = geometry(input, cone);
   if (g === null) return;
   paintBands(out, input, cone, g, 1);
-  const placed = paintLabels(out, input, cone, g, true);
+  const compact = plot.w < COMPACT_PLOT_PX;
+  const placed = paintLabels(out, input, cone, g, !compact);
 
   const i = g.count - 1;
   const endX = Math.min(g.xs[i]!, plot.x + plot.w);
   const align: "left" | "right" = plot.x + plot.w - endX >= 86 ? "left" : "right";
-  const lowest = Math.max(...placed, g.ys[CONE_BAND_KS.length - 1]![i * 2 + 1]!);
+  // Below the lowest label (labels tucked under an edge extend ~14 px further down).
+  const lowest = Math.max(...placed, g.ys[CONE_BAND_KS.length - 1]![i * 2 + 1]!) + (align === "right" ? 12 : 0);
   const horizonShown = i < settings.horizon ? `${i} of ${settings.horizon}` : `${settings.horizon}`;
   const pinned = settings.anchorTime !== undefined ? "pinned · " : "";
   caption(
     out,
     input,
-    `${pinned}σ ${formatSigmaPct(cone.sigmaPerBar)} per bar · ${horizonShown} bars · no drift assumed`,
-    align === "left" ? endX + 6 : endX - 6,
+    compact
+      ? `${pinned}σ ${formatSigmaPct(cone.sigmaPerBar)}/bar · no drift`
+      : `${pinned}σ ${formatSigmaPct(cone.sigmaPerBar)} per bar · ${horizonShown} bars · no drift assumed`,
+    align === "left" ? endX + 6 : endX,
     lowest + 16,
     align,
   );

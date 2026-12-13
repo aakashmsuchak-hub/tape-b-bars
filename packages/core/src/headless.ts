@@ -1303,7 +1303,7 @@ class HeadlessChartImpl implements HeadlessChart {
 
   /**
    * The live cone projects into future slots, so the live edge keeps room for it: horizon + 3 slots,
-   * capped at 45% of the plot so the chart stays a chart. Pinned cones sit over history and need none.
+   * capped at 45% of the plot (35% on phones) so the chart stays a chart. Pinned cones sit over history and need none.
    * Turning the cone off restores the default right offset. Only the offset changes; a user who has
    * scrolled away from the live edge keeps their place.
    */
@@ -1313,7 +1313,9 @@ class HeadlessChartImpl implements HeadlessChart {
     if (cone !== null && cone.anchorTime === undefined) {
       const horizon = cone.horizon;
       const plotW = this.layout().plot.w;
-      const cap = plotW > 0 ? Math.floor((plotW * 0.45) / this.#viewport.barSpacing) : horizon + 3;
+      // Phones keep more of the screen for candles.
+      const share = plotW > 0 && plotW < 480 ? 0.35 : 0.45;
+      const cap = plotW > 0 ? Math.floor((plotW * share) / this.#viewport.barSpacing) : horizon + 3;
       offset = Math.max(DEFAULT_RIGHT_OFFSET, Math.min(horizon + 3, cap));
     }
     const delta = offset - this.#viewport.rightOffsetSlots;
