@@ -54,6 +54,59 @@ Porting is also an audit. Two real issues surfaced:
 
 Each of these maps onto existing Dart types; none needs new architecture.
 
+## Demo on the iOS Simulator (Mac)
+
+**The point to land:** one live feed and one engine contract on two platforms, and the claim is tested rather than asserted.
+
+### One-time setup (Mac)
+
+1. Install Xcode from the App Store, open it once, and add an iOS Simulator runtime (Settings → Components).
+2. Install Flutter 3.50.3. Either use `brew install --cask flutter` or unzip the SDK and add `flutter/bin` to your `PATH`. Then run `flutter doctor`; the Xcode line must be green. The app has no native plugins, so CocoaPods is only needed if `flutter doctor` asks for it.
+3. Clone or pull this repository.
+
+### Run it against production (recommended)
+
+```bash
+open -a Simulator
+```
+
+```bash
+cd flutter/tape_b_bars_flutter/example && flutter run -d iPhone --dart-define=RELAY_URL=https://tape-b-bars-production.up.railway.app --dart-define=CONE=true
+```
+
+`-d iPhone` picks the first simulator whose name starts with iPhone; `flutter devices` lists the exact names. The app streams the same relay as the web page. Native apps send no browser Origin header, so the relay's `ALLOWED_ORIGINS` list does not apply to them (verified with the `dart:io` client).
+
+**Simulator gestures:**
+- **Pan:** drag.
+- **Pinch zoom:** hold ⌥ Option and drag.
+- **Inspect:** click and hold (long-press), then move.
+- **Back to live:** double-click (double-tap).
+- **Hot reload:** press `r` in the terminal.
+
+### Offline fallback (relay on the Mac)
+
+```bash
+npm ci && npm run build && FEED=sim PORT=8099 node apps/relay/dist/index.mjs
+```
+
+```bash
+cd flutter/tape_b_bars_flutter/example && flutter run -d iPhone --dart-define=CONE=true
+```
+
+With no `RELAY_URL` the app uses `http://127.0.0.1:8099`. The simulator shares the Mac's network, and `Info.plist` allows local networking for plain HTTP. The badge reads **Simulated**.
+
+### A 90-second script
+
+| t | Beat | What they see |
+|---|---|---|
+| 0:00 | "Same engine, two platforms" | Web page (production URL) and the iPhone Simulator side by side, prices ticking in step from the same relay |
+| 0:20 | Feel on iOS | Drag back in time, ⌥-pinch to zoom, long-press for the crosshair, double-tap to return to live |
+| 0:40 | Volatility | Toggle **Expected range**: the same σ cone as the web, computed by the Dart core |
+| 0:55 | "Tested, not asserted" | Terminal: `cd flutter/tape_b_bars_core && dart test` reports 32 passing. "These are the same JSON fixtures the TypeScript engine runs" |
+| 1:15 | "The port found a bug" | Writing the Flutter painter against the shared contract exposed inverted candle colours in the web painter. Both are fixed, with a pixel test |
+
+Keep a screen recording of a clean run as a backup.
+
 ## Run it
 
 ```bash

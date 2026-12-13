@@ -56,7 +56,7 @@ class RelayFeed {
 
   void _connect() {
     if (_closed) return;
-    final wsUri = base.replace(scheme: base.scheme == 'https' ? 'wss' : 'ws', path: '/v1/stream', query: '');
+    final wsUri = Uri(scheme: base.scheme == 'https' ? 'wss' : 'ws', host: base.host, port: base.hasPort ? base.port : null, path: '/v1/stream');
     onStatus?.call('Connecting');
     final ws = WebSocketChannel.connect(wsUri);
     _ws = ws;

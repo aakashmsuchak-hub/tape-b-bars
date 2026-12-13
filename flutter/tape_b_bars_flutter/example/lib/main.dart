@@ -2,8 +2,15 @@ import 'package:flutter/material.dart' hide TextAlign, TextBaseline;
 import 'package:tape_b_bars_flutter/tape_b_bars_flutter.dart' as tb;
 
 /// Tape B Bars on Flutter: the same engine contract as the web demo, painted by a CustomPainter.
-/// Relay: ?relay=http://host:port (default http://127.0.0.1:8099).
+///
+/// Relay and cone, in order of precedence:
+///   web:    ?relay=https://host&cone=1
+///   native: flutter run --dart-define=RELAY_URL=https://host --dart-define=CONE=true
+///   default http://127.0.0.1:8099, cone off.
 void main() => runApp(const TapeBBarsApp());
+
+const String _relayDefine = String.fromEnvironment('RELAY_URL');
+const bool _coneDefine = bool.fromEnvironment('CONE');
 
 const _obsidian = Color(0xff05060a);
 const _panel = Color(0xff0d1019);
@@ -49,13 +56,13 @@ class _ChartPageState extends State<ChartPage> {
   bool _simulated = false;
   double? _last;
 
-  Uri get _relay => Uri.parse(Uri.base.queryParameters['relay'] ?? 'http://127.0.0.1:8099');
+  Uri get _relay => Uri.parse(Uri.base.queryParameters['relay'] ?? (_relayDefine.isNotEmpty ? _relayDefine : 'http://127.0.0.1:8099'));
 
   @override
   void initState() {
     super.initState();
     // ?cone=1 starts with the expected-move cone on (demos and screenshots).
-    if (Uri.base.queryParameters['cone'] == '1') _setCone(true);
+    if (Uri.base.queryParameters['cone'] == '1' || _coneDefine) _setCone(true);
     _start();
   }
 
